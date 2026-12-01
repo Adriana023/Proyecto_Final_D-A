@@ -1,0 +1,8 @@
+Documentación: Verificación de Usuarios
+
+Descripción general
+Este documento describe el flujo de validación de usuarios para el sistema de ventas.
+
+Reglas de acceso
+- Todo usuario nuevo debe contar con estado verificado antes de registrar ventas.
+- El administrador es el encargado de aprobar las cuentas nuevas en el sistema.
