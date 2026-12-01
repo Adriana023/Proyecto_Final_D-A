@@ -1,0 +1,596 @@
+@model SistemaVentasInventario.ViewModels.ReporteVM
+
+@{
+    ViewData["Title"] = "Reportes";
+
+    const int aniosMaximosAtras = 5;
+    const int aniosMaximosAdelante = 1;
+
+    var hoyDate = DateTime.Today;
+    var fechaMinimaDate = hoyDate.AddYears(-aniosMaximosAtras);
+    var fechaMaximaDate = hoyDate.AddYears(aniosMaximosAdelante);
+
+    var minStr = fechaMinimaDate.ToString("yyyy-MM-dd");
+    var maxStr = fechaMaximaDate.ToString("yyyy-MM-dd");
+
+    DateTime? desdeValido = Model.Desde.HasValue &&
+                            Model.Desde.Value.Date >= fechaMinimaDate &&
+                            Model.Desde.Value.Date <= fechaMaximaDate
+        ? Model.Desde.Value.Date
+        : null;
+
+    DateTime? hastaValido = Model.Hasta.HasValue &&
+                            Model.Hasta.Value.Date >= fechaMinimaDate &&
+                            Model.Hasta.Value.Date <= fechaMaximaDate
+        ? Model.Hasta.Value.Date
+        : null;
+
+    if (desdeValido.HasValue && hastaValido.HasValue && desdeValido.Value > hastaValido.Value)
+    {
+        hastaValido = desdeValido.Value;
+    }
+
+    string? desde = desdeValido?.ToString("yyyy-MM-dd");
+    string? hasta = hastaValido?.ToString("yyyy-MM-dd");
+
+    string textoRango = (!string.IsNullOrWhiteSpace(desde) || !string.IsNullOrWhiteSpace(hasta))
+        ? $"Periodo: {(desde ?? "Inicio")} al {(hasta ?? "Actualidad")}"
+        : "Periodo: Todos los registros";
+}
+
+<style>
+    .btn-cycr-pdf {
+        background-color: #ffffff;
+        color: #b42318;
+        border: 1px solid #d92d20;
+        font-weight: 600;
+    }
+
+    .btn-cycr-pdf:hover,
+    .btn-cycr-pdf:focus {
+        background-color: #b42318;
+        color: #ffffff;
+        border-color: #b42318;
+    }
+
+    .encabezado-impresion-pdf {
+        display: none;
+    }
+
+    @@media print {
+        .no-print,
+        .btn,
+        nav,
+        aside,
+        header,
+        footer,
+        .sidebar,
+        .navbar-toggler,
+        form {
+            display: none !important;
+        }
+
+        body {
+            background: #ffffff !important;
+            color: #000000 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            font-size: 12px;
+        }
+
+        .container,
+        .container-fluid,
+        main,
+        .cycr-panel {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            background: #ffffff !important;
+        }
+
+        .encabezado-impresion-pdf {
+            display: block !important;
+            border-bottom: 2px solid #e87a24;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+        }
+
+        .cycr-kpi-card,
+        .cycr-grafico-box,
+        .cycr-tabla-wrap,
+        tr,
+        .mb-4 {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            box-shadow: none !important;
+        }
+
+        .cycr-tabla-wrap {
+            overflow: visible !important;
+        }
+    }
+</style>
+
+<div class="cycr-panel">
+    <div class="encabezado-impresion-pdf">
+        <div class="d-flex justify-content-between align-items-baseline">
+            <div>
+                <h2 class="h4 mb-0" style="color: #1e3d59; font-weight: 700;">Colores &amp; Creaciones — Reporte operativo</h2>
+                <div class="small text-muted">@textoRango</div>
+            </div>
+            <div class="small text-muted">
+                Emitido: @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h2 class="cycr-titulo h3 mb-0">Reportes operativos</h2>
+            <div class="cycr-subtitulo">Resumen de ventas, pedidos e inventario del periodo seleccionado.</div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 no-print">
+            <button type="button"
+                    id="btnExportarPdf"
+                    class="btn btn-cycr-pdf btn-sm px-3">
+                Exportar PDF
+            </button>
+
+            <a id="btnExportarVentasCsv"
+               asp-action="ExportarVentas"
+               asp-route-desde="@desde"
+               asp-route-hasta="@hasta"
+               class="btn btn-cycr-primario btn-sm px-3">
+                Exportar ventas CSV
+            </a>
+
+            <a id="btnExportarPedidosCsv"
+               asp-action="ExportarPedidos"
+               class="btn btn-cycr-marino btn-sm px-3">
+                Exportar pedidos CSV
+            </a>
+
+            <a id="btnExportarInventarioCsv"
+               asp-action="ExportarInventario"
+               class="btn btn-cycr-mostaza btn-sm px-3">
+                Exportar inventario CSV
+            </a>
+        </div>
+    </div>
+
+    <div id="alertaErrorReportes" class="alert alert-danger d-none no-print" role="alert">
+        <strong>Corrige las fechas antes de continuar:</strong>
+        <ul id="listaErroresReportes" class="mb-0 mt-1 small"></ul>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger no-print"></div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger no-print">@TempData["Error"]</div>
+    }
+
+    <form id="formFiltroReportes" asp-action="Index" method="get" class="cycr-panel cycr-panel--marino mb-4 no-print" novalidate>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="Desde" class="form-label fw-semibold" style="color: var(--cycr-marino);"></label>
+                <input asp-for="Desde"
+                       type="date"
+                       value="@desde"
+                       min="@minStr"
+                       max="@maxStr"
+                       class="form-control" />
+                <div class="form-text small">
+                    Máximo @aniosMaximosAtras años atrás (desde @fechaMinimaDate.ToString("dd/MM/yyyy")).
+                </div>
+                <span id="errorDesdeReporte" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="Hasta" class="form-label fw-semibold" style="color: var(--cycr-marino);"></label>
+                <input asp-for="Hasta"
+                       type="date"
+                       value="@hasta"
+                       min="@minStr"
+                       max="@maxStr"
+                       class="form-control" />
+                <div class="form-text small">
+                    Máximo @aniosMaximosAdelante año adelante (hasta @fechaMaximaDate.ToString("dd/MM/yyyy")).
+                </div>
+                <span id="errorHastaReporte" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-4 d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-cycr-primario px-4">
+                    Aplicar fechas
+                </button>
+
+                <a asp-action="Index" class="btn btn-cycr-marino px-3">
+                    Limpiar
+                </a>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="cycr-kpi-card cycr-kpi-card--marino h-100">
+                <div class="cycr-subtitulo fw-semibold">Ventas del periodo</div>
+                <div class="fs-3 fw-bold mt-1" style="color: var(--cycr-marino);">@Model.CantidadVentas</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="cycr-kpi-card cycr-kpi-card--verde h-100">
+                <div class="cycr-subtitulo fw-semibold">Total vendido</div>
+                <div class="fs-3 fw-bold mt-1" style="color: var(--cycr-verde);">S/ @Model.TotalVentas.ToString("N2")</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="cycr-kpi-card cycr-kpi-card--mostaza h-100">
+                <div class="cycr-subtitulo fw-semibold">Pedidos pendientes</div>
+                <div class="fs-3 fw-bold mt-1" style="color: #8a5c00;">@Model.PedidosPendientes</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="cycr-kpi-card h-100">
+                <div class="cycr-subtitulo fw-semibold">Productos con stock bajo</div>
+                <div class="fs-3 fw-bold mt-1" style="color: var(--cycr-naranja);">@Model.ProductosConStockBajo</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cycr-grafico-box mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h3 class="cycr-titulo h5 mb-0">Indicadores del reporte</h3>
+                <div class="cycr-subtitulo">Comparativa visual de ventas, pedidos pendientes y alertas de stock</div>
+            </div>
+            <div class="small text-muted">
+                <span class="cycr-leyenda-dot cycr-dot-marino"></span>Ventas del periodo
+                <span class="cycr-leyenda-dot cycr-dot-mostaza ms-2"></span>Pedidos pendientes
+                <span class="cycr-leyenda-dot cycr-dot-naranja ms-2"></span>Stock bajo
+            </div>
+        </div>
+        <canvas id="graficoReportes" height="80"></canvas>
+    </div>
+
+    <div class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h3 class="cycr-titulo h5 mb-0">Ventas del periodo</h3>
+            <span class="badge-cycr-activo">Total: S/ @Model.TotalVentas.ToString("N2")</span>
+        </div>
+
+        <div class="cycr-tabla-wrap">
+            <table class="table cycr-tabla">
+                <thead>
+                    <tr>
+                        <th>Número</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var venta in Model.Ventas)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@venta.NumeroVenta</td>
+                            <td>@venta.Fecha.ToString("dd/MM/yyyy")</td>
+                            <td>@venta.Cliente.Apellidos, @venta.Cliente.Nombres</td>
+                            <td class="fw-semibold">S/ @venta.Total.ToString("N2")</td>
+                        </tr>
+                    }
+
+                    @if (!Model.Ventas.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="cycr-vacio">
+                                <span class="badge-cycr-alerta me-2">Sin ventas</span>
+                                No hay ventas para las fechas seleccionadas.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h3 class="cycr-titulo h5 mb-0">Pedidos recientes</h3>
+            <span class="badge-cycr-alerta">@Model.PedidosPendientes pendientes</span>
+        </div>
+
+        <div class="cycr-tabla-wrap">
+            <table class="table cycr-tabla">
+                <thead>
+                    <tr>
+                        <th>Número</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Estado</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pedido in Model.Pedidos)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@pedido.NumeroPedido</td>
+                            <td>@pedido.Fecha.ToString("dd/MM/yyyy")</td>
+                            <td>@pedido.Cliente.Apellidos, @pedido.Cliente.Nombres</td>
+                            <td><span class="badge-cycr-naranja">@pedido.Estado</span></td>
+                            <td class="fw-semibold">S/ @pedido.Total.ToString("N2")</td>
+                        </tr>
+                    }
+
+                    @if (!Model.Pedidos.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="cycr-vacio">
+                                <span class="badge-cycr-alerta me-2">Sin pedidos</span>
+                                No hay pedidos registrados.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h3 class="cycr-titulo h5 mb-0">
+                Productos con stock bajo o igual al mínimo
+                <span class="badge-cycr-alerta ms-2">@Model.ProductosConStockBajo</span>
+            </h3>
+        </div>
+
+        <div class="cycr-tabla-wrap">
+            <table class="table cycr-tabla">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Stock actual</th>
+                        <th>Stock mínimo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var producto in Model.StockBajo)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@producto.Codigo</td>
+                            <td>@producto.Nombre</td>
+                            <td><span class="badge-cycr-alerta">@producto.StockActual</span></td>
+                            <td>@producto.StockMinimo</td>
+                        </tr>
+                    }
+
+                    @if (!Model.StockBajo.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="cycr-vacio">
+                                <span class="badge-cycr-activo me-2">Al día</span>
+                                No hay productos con stock bajo.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        (function () {
+            const ANIOS_ATRAS = @aniosMaximosAtras;
+            const ANIOS_ADELANTE = @aniosMaximosAdelante;
+
+            const form = document.getElementById("formFiltroReportes");
+            const desdeInput = document.getElementById("Desde");
+            const hastaInput = document.getElementById("Hasta");
+
+            const errorDesdeSpan = document.getElementById("errorDesdeReporte");
+            const errorHastaSpan = document.getElementById("errorHastaReporte");
+
+            const alertaError = document.getElementById("alertaErrorReportes");
+            const listaErrores = document.getElementById("listaErroresReportes");
+
+            const btnPdf = document.getElementById("btnExportarPdf");
+            const enlacesExportar = [
+                document.getElementById("btnExportarVentasCsv"),
+                document.getElementById("btnExportarPedidosCsv"),
+                document.getElementById("btnExportarInventarioCsv")
+            ].filter(Boolean);
+
+            const ahora = new Date();
+            const hoyDate = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+            const minDate = new Date(hoyDate.getFullYear() - ANIOS_ATRAS, hoyDate.getMonth(), hoyDate.getDate());
+            const maxDate = new Date(hoyDate.getFullYear() + ANIOS_ADELANTE, hoyDate.getMonth(), hoyDate.getDate());
+            const anioMinPermitido = minDate.getFullYear();
+            const anioMaxPermitido = maxDate.getFullYear();
+
+            function parsearFechaLocal(valor) {
+                const raw = (valor || "").trim();
+                if (!raw) return { vacia: true, error: "", fecha: null };
+
+                const partes = raw.split("-");
+                if (partes.length !== 3) {
+                    return { vacia: false, error: "Formato de fecha no válido.", fecha: null };
+                }
+
+                const anio = parseInt(partes[0], 10);
+                const mes = parseInt(partes[1], 10);
+                const dia = parseInt(partes[2], 10);
+
+                if (isNaN(anio) || partes[0].length > 4 || anio < anioMinPermitido || anio > anioMaxPermitido) {
+                    return {
+                        vacia: false,
+                        error: `El año (${partes[0]}) no es válido. Debe estar entre ${anioMinPermitido} y ${anioMaxPermitido} (máx. ${ANIOS_ATRAS} años atrás y ${ANIOS_ADELANTE} año adelante).`,
+                        fecha: null
+                    };
+                }
+
+                const fechaObj = new Date(anio, mes - 1, dia);
+                if (isNaN(fechaObj.getTime()) ||
+                    fechaObj.getFullYear() !== anio ||
+                    fechaObj.getMonth() !== mes - 1 ||
+                    fechaObj.getDate() !== dia) {
+                    return { vacia: false, error: "La fecha ingresada no existe.", fecha: null };
+                }
+
+                if (fechaObj < minDate) {
+                    return {
+                        vacia: false,
+                        error: `La fecha no puede ser anterior a ${minDate.toLocaleDateString("es-PE")} (máximo ${ANIOS_ATRAS} años atrás).`,
+                        fecha: null
+                    };
+                }
+
+                if (fechaObj > maxDate) {
+                    return {
+                        vacia: false,
+                        error: `La fecha no puede superar ${maxDate.toLocaleDateString("es-PE")} (máximo ${ANIOS_ADELANTE} año adelante).`,
+                        fecha: null
+                    };
+                }
+
+                return { vacia: false, error: "", fecha: fechaObj };
+            }
+
+            function validarRangoReportes() {
+                const resDesde = parsearFechaLocal(desdeInput?.value);
+                const resHasta = parsearFechaLocal(hastaInput?.value);
+
+                let msgDesde = resDesde.error;
+                let msgHasta = resHasta.error;
+                const errores = [];
+
+                if (!msgDesde && !msgHasta && resDesde.fecha && resHasta.fecha && resDesde.fecha > resHasta.fecha) {
+                    msgDesde = "La fecha 'Desde' no puede ser mayor que la fecha 'Hasta'.";
+                    msgHasta = "La fecha 'Hasta' no puede ser anterior a la fecha 'Desde'.";
+                }
+
+                if (desdeInput) desdeInput.classList.toggle("is-invalid", Boolean(msgDesde));
+                if (errorDesdeSpan) errorDesdeSpan.textContent = msgDesde;
+
+                if (hastaInput) hastaInput.classList.toggle("is-invalid", Boolean(msgHasta));
+                if (errorHastaSpan) errorHastaSpan.textContent = msgHasta;
+
+                if (msgDesde) errores.push(msgDesde);
+                if (msgHasta && msgHasta !== msgDesde) errores.push(msgHasta);
+
+                if (errores.length > 0) {
+                    listaErrores.innerHTML = errores.map(err => `<li>${err}</li>`).join("");
+                    alertaError.classList.remove("d-none");
+                } else {
+                    listaErrores.innerHTML = "";
+                    alertaError.classList.add("d-none");
+                }
+
+                return errores;
+            }
+
+            desdeInput?.addEventListener("change", validarRangoReportes);
+            desdeInput?.addEventListener("input", validarRangoReportes);
+            desdeInput?.addEventListener("blur", validarRangoReportes);
+
+            hastaInput?.addEventListener("change", validarRangoReportes);
+            hastaInput?.addEventListener("input", validarRangoReportes);
+            hastaInput?.addEventListener("blur", validarRangoReportes);
+
+            form?.addEventListener("submit", function (e) {
+                const errores = validarRangoReportes();
+                if (errores.length > 0) {
+                    e.preventDefault();
+                    alertaError.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+            });
+
+            enlacesExportar.forEach(function (enlace) {
+                enlace.addEventListener("click", function (e) {
+                    const errores = validarRangoReportes();
+                    if (errores.length > 0) {
+                        e.preventDefault();
+                        alertaError.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }
+                });
+            });
+
+            btnPdf?.addEventListener("click", function () {
+                const errores = validarRangoReportes();
+                if (errores.length > 0) {
+                    alertaError.scrollIntoView({ behavior: "smooth", block: "center" });
+                    return;
+                }
+                window.print();
+            });
+
+            validarRangoReportes();
+
+            const canvas = document.getElementById("graficoReportes");
+            if (!canvas || typeof Chart === "undefined") return;
+
+            const colores = (typeof paletaCeramica !== "undefined")
+                ? paletaCeramica
+                : {
+                    naranja: "#e87a24",
+                    marino: "#1e3d59",
+                    mostaza: "#f4b41a",
+                    verde: "#1b7a3d"
+                };
+
+            new Chart(canvas, {
+                type: "bar",
+                data: {
+                    labels: [
+                        "Ventas del periodo",
+                        "Pedidos pendientes",
+                        "Stock bajo"
+                    ],
+                    datasets: [{
+                        label: "Cantidad",
+                        data: [
+                            @Model.CantidadVentas,
+                            @Model.PedidosPendientes,
+                            @Model.ProductosConStockBajo
+                        ],
+                        backgroundColor: [
+                            colores.marino,
+                            colores.mostaza,
+                            colores.naranja
+                        ],
+                        borderColor: colores.marino,
+                        borderWidth: 1,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+}

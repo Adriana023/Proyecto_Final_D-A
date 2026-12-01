@@ -1,0 +1,351 @@
+@model SistemaVentasInventario.Models.Producto
+
+@{
+    ViewData["Title"] = "Crear producto";
+}
+
+<style>
+    .producto-card {
+        background: #ffffff;
+        border: 1px solid #e2dfd9;
+        border-top: 4px solid #e87a24;
+        border-radius: 14px;
+        padding: 24px 28px;
+        box-shadow: 0 4px 16px rgba(30, 61, 89, 0.06);
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .producto-title {
+        color: #1e3d59;
+        font-weight: 700;
+    }
+
+    .form-control:focus,
+    textarea.form-control:focus,
+    .select-unidad-estilo:focus {
+        border-color: #e87a24;
+        box-shadow: 0 0 0 0.2rem rgba(232, 122, 36, 0.18);
+        outline: none;
+    }
+
+    .select-unidad-estilo {
+        border-radius: 0.5rem;
+        padding: 0.55rem 0.85rem;
+        border: 1px solid #ced4da;
+        background-color: #ffffff;
+        color: #212529;
+        cursor: pointer;
+    }
+
+    .btn-registrar-brand {
+        background-color: #e87a24;
+        border-color: #e87a24;
+        color: #ffffff;
+        font-weight: 600;
+    }
+
+    .btn-registrar-brand:hover {
+        background-color: #cf6717;
+        border-color: #cf6717;
+        color: #ffffff;
+    }
+
+    .campo-ayuda {
+        font-size: 0.8rem;
+        color: #64748b;
+    }
+
+    .validation-summary-errors:empty,
+    .validation-summary-valid {
+        display: none;
+    }
+</style>
+
+<div class="producto-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <h2 class="producto-title h4 mb-0">Registrar producto</h2>
+        <span class="badge bg-light text-dark border">Solo valores positivos y sin duplicados</span>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger rounded-3" role="alert">
+            <strong>Problema detectado:</strong> @TempData["Error"]
+        </div>
+    }
+
+    <div id="alertaValidacionCliente" class="alert alert-warning d-none rounded-3" role="alert">
+        <strong>Revisa los datos antes de registrar:</strong>
+        <ul id="listaErroresCliente" class="mb-0 mt-1 small"></ul>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
+
+    <form id="formCrearProducto" asp-action="Crear" method="post" novalidate>
+        @Html.AntiForgeryToken()
+
+        <div class="row">
+            <div class="col-md-6 form-group mb-3">
+                <label asp-for="Codigo" class="form-label fw-semibold"></label>
+                <input asp-for="Codigo"
+                       class="form-control prod-codigo"
+                       maxlength="20"
+                       autocomplete="off"
+                       pattern="[A-Za-z0-9_-]{3,20}"
+                       title="Entre 3 y 20 caracteres (letras, números, - o _), sin espacios ni símbolos como +."
+                       required
+                       placeholder="Ej. CER-001" />
+                <div class="campo-ayuda">Obligatorio y único (3 a 20 caracteres: letras, números, - o _; sin espacios ni +).</div>
+                <span asp-validation-for="Codigo" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6 form-group mb-3">
+                <label asp-for="Nombre" class="form-label fw-semibold"></label>
+                <input asp-for="Nombre"
+                       class="form-control prod-nombre-letras"
+                       maxlength="50"
+                       inputmode="text"
+                       autocomplete="off"
+                       pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]{2,50}"
+                       title="Solo letras (sin +, -, espacios ni números), entre 2 y 50 caracteres."
+                       required
+                       placeholder="Ej. TazaArtesanal" />
+                <div class="campo-ayuda">Obligatorio y único (solo letras, sin +, -, espacios ni números).</div>
+                <span asp-validation-for="Nombre" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="form-group mb-3">
+            <label asp-for="Descripcion" class="form-label fw-semibold"></label>
+            <textarea asp-for="Descripcion"
+                      class="form-control"
+                      rows="3"
+                      maxlength="300"
+                      placeholder="Detalles del producto, acabado, tamaño o color (opcional)"></textarea>
+            <span asp-validation-for="Descripcion" class="text-danger small"></span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 form-group mb-3">
+                <label asp-for="Categoria" class="form-label fw-semibold"></label>
+                <select asp-for="Categoria" class="form-select select-unidad-estilo" required>
+                    <option value="">Seleccionar categoría</option>
+                    <option value="Tazas y mugs">☕ Tazas y mugs</option>
+                    <option value="Vajilla">🍽️ Vajilla</option>
+                    <option value="Decoración">🏺 Decoración</option>
+                    <option value="Utensilios de cocina">🥄 Utensilios de cocina</option>
+                    <option value="Personalizados">🎨 Personalizados</option>
+                    <option value="Cerámica tradicional">🏛️ Cerámica tradicional</option>
+                </select>
+                <div class="campo-ayuda">Selecciona una categoría de la lista.</div>
+                <span asp-validation-for="Categoria" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6 form-group mb-3">
+                <label asp-for="UnidadMedida" class="form-label fw-semibold"></label>
+                <select asp-for="UnidadMedida" class="form-select select-unidad-estilo" required>
+                    <option value="">Seleccionar unidad de medida</option>
+                    <option value="Kilogramo">Kilogramo</option>
+                    <option value="Gramo">Gramo</option>
+                    <option value="Litro">Litro</option>
+                    <option value="Mililitro">Mililitro</option>
+                    <option value="Metro">Metro</option>
+                    <option value="Centímetro">Centímetro</option>
+                </select>
+                <div class="campo-ayuda">Selecciona una unidad de medida de la lista.</div>
+                <span asp-validation-for="UnidadMedida" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 form-group mb-3">
+                <label asp-for="PrecioCompra" class="form-label fw-semibold"></label>
+                <input asp-for="PrecioCompra"
+                       class="form-control"
+                       type="number"
+                       step="0.01"
+                       min="0.01"
+                       required />
+                <div class="campo-ayuda">Debe ser mayor que 0.00 (no se aceptan negativos).</div>
+                <span asp-validation-for="PrecioCompra" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6 form-group mb-3">
+                <label asp-for="PrecioVenta" class="form-label fw-semibold"></label>
+                <input asp-for="PrecioVenta"
+                       class="form-control"
+                       type="number"
+                       step="0.01"
+                       min="0.01"
+                       required />
+                <div class="campo-ayuda">Debe ser mayor que 0.00 (no se aceptan negativos).</div>
+                <span asp-validation-for="PrecioVenta" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 form-group mb-3">
+                <label asp-for="StockActual" class="form-label fw-semibold">Stock inicial</label>
+                <input asp-for="StockActual"
+                       class="form-control"
+                       type="number"
+                       step="1"
+                       min="0"
+                       required />
+                <div class="campo-ayuda">Ingresa 0 o un número entero positivo.</div>
+                <span asp-validation-for="StockActual" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6 form-group mb-3">
+                <label asp-for="StockMinimo" class="form-label fw-semibold"></label>
+                <input asp-for="StockMinimo"
+                       class="form-control"
+                       type="number"
+                       step="1"
+                       min="0"
+                       required />
+                <div class="campo-ayuda">Ingresa 0 o un número entero positivo.</div>
+                <span asp-validation-for="StockMinimo" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 pt-2">
+            <button type="submit" class="btn btn-registrar-brand px-4">Registrar</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        if (window.jQuery && $.validator) {
+            $.extend($.validator.messages, {
+                required: "Este campo es obligatorio. Complétalo para continuar.",
+                number: "Ingresa un número válido.",
+                digits: "Ingresa solo números enteros.",
+                min: $.validator.format("Ingresa un valor mayor o igual a {0} (no se permiten negativos)."),
+                max: $.validator.format("Ingresa un valor menor o igual a {0}."),
+                maxlength: $.validator.format("Escribe máximo {0} caracteres.")
+            });
+        }
+
+        (function () {
+            const form = document.getElementById("formCrearProducto");
+            const alerta = document.getElementById("alertaValidacionCliente");
+            const lista = document.getElementById("listaErroresCliente");
+
+            const codigoEl = document.getElementById("Codigo");
+            const nombreEl = document.getElementById("Nombre");
+
+            const regexCodigoInvalido = /[^A-Za-z0-9_-]/g;
+            const regexNombreInvalido = /[^A-Za-zÁÉÍÓÚÜáéíóúüÑñ]/g;
+            const regexCodigoValido = /^[A-Za-z0-9_-]{3,20}$/;
+            const regexNombreValido = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]{2,50}$/;
+
+            codigoEl?.addEventListener("keydown", function (e) {
+                if (e.key === " " || e.code === "Space" || e.key === "+") {
+                    e.preventDefault();
+                }
+            });
+
+            codigoEl?.addEventListener("input", function () {
+                const limpio = this.value
+                    .replace(/\s+/g, "")
+                    .replace(regexCodigoInvalido, "")
+                    .slice(0, 20);
+                if (this.value !== limpio) {
+                    this.value = limpio;
+                }
+            });
+
+            nombreEl?.addEventListener("keydown", function (e) {
+                if (e.key === " " || e.code === "Space" || e.key === "+" || e.key === "-") {
+                    e.preventDefault();
+                }
+            });
+
+            nombreEl?.addEventListener("input", function () {
+                const limpio = this.value
+                    .replace(/\s+/g, "")
+                    .replace(regexNombreInvalido, "")
+                    .slice(0, 50);
+                if (this.value !== limpio) {
+                    this.value = limpio;
+                }
+            });
+
+            form?.addEventListener("submit", function (e) {
+                const errores = [];
+
+                if (codigoEl) {
+                    codigoEl.value = codigoEl.value
+                        .replace(/\s+/g, "")
+                        .replace(regexCodigoInvalido, "")
+                        .slice(0, 20);
+                }
+
+                if (nombreEl) {
+                    nombreEl.value = nombreEl.value
+                        .replace(/\s+/g, "")
+                        .replace(regexNombreInvalido, "")
+                        .slice(0, 50);
+                }
+
+                const codigo = codigoEl?.value.trim() ?? "";
+                const nombre = nombreEl?.value.trim() ?? "";
+                const categoria = document.getElementById("Categoria")?.value.trim() ?? "";
+                const unidad = document.getElementById("UnidadMedida")?.value.trim() ?? "";
+                const precioCompra = parseFloat(document.getElementById("PrecioCompra")?.value ?? "");
+                const precioVenta = parseFloat(document.getElementById("PrecioVenta")?.value ?? "");
+                const stockActual = parseInt(document.getElementById("StockActual")?.value ?? "", 10);
+                const stockMinimo = parseInt(document.getElementById("StockMinimo")?.value ?? "", 10);
+
+                if (!codigo) {
+                    errores.push("Falta el Código: escribe un código único (ej. CER-001).");
+                } else if (!regexCodigoValido.test(codigo)) {
+                    errores.push("Código inválido: debe tener entre 3 y 20 caracteres (letras, números, - o _; sin espacios ni +).");
+                }
+
+                if (!nombre) {
+                    errores.push("Falta el Nombre: escribe el nombre del producto.");
+                } else if (!regexNombreValido.test(nombre)) {
+                    errores.push("Nombre inválido: solo permite letras (sin +, -, espacios ni números), entre 2 y 50 caracteres.");
+                }
+
+                if (!categoria) {
+                    errores.push("Falta la Categoría: selecciona una opción de la lista.");
+                }
+                if (!unidad) {
+                    errores.push("Falta la Unidad de medida: selecciona una opción de la lista.");
+                }
+                if (isNaN(precioCompra) || precioCompra <= 0) {
+                    errores.push("Precio de compra inválido: debe ser mayor a 0.00. Escribe un monto positivo.");
+                }
+                if (isNaN(precioVenta) || precioVenta <= 0) {
+                    errores.push("Precio de venta inválido: debe ser mayor a 0.00. Escribe un monto positivo.");
+                }
+                if (!isNaN(precioCompra) && !isNaN(precioVenta) && precioCompra > 0 && precioVenta > 0 && precioVenta < precioCompra) {
+                    errores.push("Precio de venta menor al de compra: súbelo para no vender por debajo del costo.");
+                }
+                if (isNaN(stockActual) || stockActual < 0) {
+                    errores.push("Stock inicial inválido: no puede ser negativo. Escribe 0 o un entero positivo.");
+                }
+                if (isNaN(stockMinimo) || stockMinimo < 0) {
+                    errores.push("Stock mínimo inválido: no puede ser negativo. Escribe 0 o un entero positivo.");
+                }
+
+                if (errores.length > 0) {
+                    e.preventDefault();
+                    lista.innerHTML = errores.map(err => `<li>${err}</li>`).join("");
+                    alerta.classList.remove("d-none");
+                    alerta.scrollIntoView({ behavior: "smooth", block: "center" });
+                } else {
+                    alerta.classList.add("d-none");
+                    lista.innerHTML = "";
+                }
+            });
+        })();
+    </script>
+}

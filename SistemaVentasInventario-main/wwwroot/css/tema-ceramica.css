@@ -1,0 +1,241 @@
+﻿:root {
+    --cycr-naranja: #e87a24;
+    --cycr-naranja-hover: #cf6717;
+    --cycr-naranja-suave: rgba(232, 122, 36, 0.14);
+    --cycr-marino: #1e3d59;
+    --cycr-marino-oscuro: #152c40;
+    --cycr-marino-suave: rgba(30, 61, 89, 0.12);
+    --cycr-mostaza: #f4b41a;
+    --cycr-mostaza-hover: #dba010;
+    --cycr-mostaza-suave: rgba(244, 180, 26, 0.20);
+    --cycr-verde: #1b7a3d;
+    --cycr-verde-hover: #145e2f;
+    --cycr-verde-suave: rgba(27, 122, 61, 0.14);
+    --cycr-fondo: #faf8f5;
+    --cycr-blanco: #ffffff;
+    --cycr-borde: #e2dfd9;
+    --cycr-texto: #1e293b;
+    --cycr-muted: #5c6b7a;
+}
+
+/* Contenedores principales a ancho completo */
+.cycr-panel {
+    background-color: var(--cycr-blanco);
+    border: 1px solid var(--cycr-borde);
+    border-top: 4px solid var(--cycr-naranja);
+    border-radius: 14px;
+    padding: 22px 26px;
+    box-shadow: 0 4px 16px rgba(30, 61, 89, 0.06);
+    width: 100%;
+    max-width: 100%;
+    color: var(--cycr-texto);
+}
+
+.cycr-panel--marino {
+    border-top-color: var(--cycr-marino);
+}
+
+.cycr-panel--mostaza {
+    border-top-color: var(--cycr-mostaza);
+}
+
+.cycr-panel--verde {
+    border-top-color: var(--cycr-verde);
+}
+
+.cycr-titulo {
+    color: var(--cycr-marino);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.cycr-subtitulo {
+    color: var(--cycr-muted);
+    font-size: 0.9rem;
+}
+
+/* Botones de la marca */
+.btn-cycr-primario {
+    background-color: var(--cycr-naranja);
+    border-color: var(--cycr-naranja);
+    color: var(--cycr-blanco);
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+    .btn-cycr-primario:hover,
+    .btn-cycr-primario:focus {
+        background-color: var(--cycr-naranja-hover);
+        border-color: var(--cycr-naranja-hover);
+        color: var(--cycr-blanco);
+    }
+
+.btn-cycr-marino {
+    background-color: var(--cycr-marino);
+    border-color: var(--cycr-marino);
+    color: var(--cycr-blanco);
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+    .btn-cycr-marino:hover,
+    .btn-cycr-marino:focus {
+        background-color: var(--cycr-marino-oscuro);
+        border-color: var(--cycr-marino-oscuro);
+        color: var(--cycr-blanco);
+    }
+
+.btn-cycr-mostaza {
+    background-color: var(--cycr-mostaza);
+    border-color: var(--cycr-mostaza);
+    color: var(--cycr-texto);
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+    .btn-cycr-mostaza:hover,
+    .btn-cycr-mostaza:focus {
+        background-color: var(--cycr-mostaza-hover);
+        border-color: var(--cycr-mostaza-hover);
+        color: var(--cycr-texto);
+    }
+
+.btn-cycr-verde {
+    background-color: var(--cycr-verde);
+    border-color: var(--cycr-verde);
+    color: var(--cycr-blanco);
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+    .btn-cycr-verde:hover,
+    .btn-cycr-verde:focus {
+        background-color: var(--cycr-verde-hover);
+        border-color: var(--cycr-verde-hover);
+        color: var(--cycr-blanco);
+    }
+
+/* Tablas estilizadas a 100% de ancho */
+.cycr-tabla-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--cycr-borde);
+    border-radius: 10px;
+    background-color: var(--cycr-blanco);
+}
+
+.table.cycr-tabla {
+    margin-bottom: 0;
+    width: 100%;
+}
+
+    .table.cycr-tabla thead th {
+        background-color: var(--cycr-marino);
+        color: var(--cycr-blanco);
+        font-weight: 600;
+        border-color: #2b5275;
+        white-space: nowrap;
+        padding: 12px 14px;
+    }
+
+    .table.cycr-tabla tbody td {
+        padding: 11px 14px;
+        vertical-align: middle;
+        border-color: #ece8e1;
+    }
+
+    .table.cycr-tabla tbody tr:nth-child(even) {
+        background-color: var(--cycr-fondo);
+    }
+
+    .table.cycr-tabla tbody tr:hover {
+        background-color: var(--cycr-naranja-suave);
+    }
+
+.cycr-vacio {
+    background-color: var(--cycr-fondo);
+    color: var(--cycr-muted);
+    text-align: center;
+    padding: 18px !important;
+    font-weight: 500;
+}
+
+/* Badges / indicadores */
+.badge-cycr-activo {
+    background-color: var(--cycr-verde-suave);
+    color: var(--cycr-verde);
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+}
+
+.badge-cycr-alerta {
+    background-color: var(--cycr-mostaza-suave);
+    color: #7c5300;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+}
+
+.badge-cycr-naranja {
+    background-color: var(--cycr-naranja-suave);
+    color: var(--cycr-naranja-hover);
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+}
+
+/* Tarjetas y contenedores de gráficos / KPIs */
+.cycr-kpi-card {
+    background: linear-gradient(135deg, var(--cycr-blanco) 0%, var(--cycr-fondo) 100%);
+    border: 1px solid var(--cycr-borde);
+    border-left: 5px solid var(--cycr-naranja);
+    border-radius: 12px;
+    padding: 16px 18px;
+    box-shadow: 0 3px 10px rgba(30, 61, 89, 0.05);
+}
+
+.cycr-kpi-card--marino {
+    border-left-color: var(--cycr-marino);
+}
+
+.cycr-kpi-card--mostaza {
+    border-left-color: var(--cycr-mostaza);
+}
+
+.cycr-kpi-card--verde {
+    border-left-color: var(--cycr-verde);
+}
+
+.cycr-grafico-box {
+    background-color: var(--cycr-blanco);
+    border: 1px solid var(--cycr-borde);
+    border-top: 4px solid var(--cycr-marino);
+    border-radius: 12px;
+    padding: 18px 20px;
+    box-shadow: 0 4px 14px rgba(30, 61, 89, 0.05);
+}
+
+.cycr-leyenda-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.cycr-dot-naranja {
+    background-color: var(--cycr-naranja);
+}
+
+.cycr-dot-marino {
+    background-color: var(--cycr-marino);
+}
+
+.cycr-dot-mostaza {
+    background-color: var(--cycr-mostaza);
+}
+
+.cycr-dot-verde {
+    background-color: var(--cycr-verde);
+}

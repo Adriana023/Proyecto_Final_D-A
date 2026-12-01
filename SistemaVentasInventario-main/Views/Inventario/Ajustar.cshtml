@@ -1,0 +1,140 @@
+﻿@model SistemaVentasInventario.ViewModels.InventarioAjusteVM
+
+@{
+    ViewData["Title"] = "Ajustar inventario";
+}
+
+<h2>Ajustar inventario</h2>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <strong>Código:</strong> @Model.Codigo <br />
+        <strong>Producto:</strong> @Model.NombreProducto <br />
+        <strong>Almacén:</strong> @(string.IsNullOrWhiteSpace(Model.Almacen) ? "-" : Model.Almacen) <br />
+        <strong>Stock actual:</strong> @Model.StockActual (Mínimo: @Model.StockMinimo)
+    </div>
+</div>
+
+<!-- Solo el Administrador puede acceder a Ajustar en InventarioController -->
+<form id="formAjustarInventario" asp-controller="Inventario" asp-action="Ajustar" method="post" novalidate>
+    @Html.AntiForgeryToken()
+
+    <input type="hidden" asp-for="ProductoId" />
+    <input type="hidden" asp-for="Codigo" />
+    <input type="hidden" asp-for="NombreProducto" />
+    <input type="hidden" asp-for="Almacen" />
+    <input type="hidden" asp-for="StockActual" />
+    <input type="hidden" asp-for="StockMinimo" />
+
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="form-group mb-3">
+        <label asp-for="TipoMovimiento" class="form-label">Tipo de movimiento</label>
+        <select asp-for="TipoMovimiento" class="form-select">
+            <option value="Entrada">Entrada (sumar al stock)</option>
+            <option value="Salida">Salida (restar del stock)</option>
+        </select>
+        <span asp-validation-for="TipoMovimiento" class="text-danger"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="CantidadMovimiento" class="form-label">Cantidad</label>
+        <input asp-for="CantidadMovimiento" type="number" min="1" step="1" class="form-control" />
+        <div class="form-text">Ingresa un número entero mayor o igual a 1 (sin decimales ni valores negativos).</div>
+        <span id="errorCantidadAjuste" asp-validation-for="CantidadMovimiento" class="text-danger d-block"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Motivo" class="form-label">Motivo (opcional)</label>
+        <input asp-for="Motivo" class="form-control" placeholder="Ej. Reposición de proveedor, merma..." />
+        <span asp-validation-for="Motivo" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Guardar ajuste</button>
+    <a asp-controller="Inventario" asp-action="Index" class="btn btn-secondary">Volver</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        if (window.jQuery && $.validator) {
+            $.extend($.validator.messages, {
+                required: "Este campo es obligatorio.",
+                number: "Ingresa un número válido.",
+                digits: "Ingresa solo números enteros.",
+                min: $.validator.format("Ingresa un valor mayor o igual a {0}."),
+                max: $.validator.format("Ingresa un valor menor o igual a {0}."),
+                step: "Ingresa un número entero válido."
+            });
+        }
+
+        (function () {
+            const form = document.getElementById("formAjustarInventario");
+            const cantInput = document.getElementById("CantidadMovimiento");
+            const tipoSelect = document.getElementById("TipoMovimiento");
+            const spanError = document.getElementById("errorCantidadAjuste");
+            const stockActual = parseInt("@Model.StockActual", 10) || 0;
+
+            if (!cantInput) return;
+
+            function limpiarSpanValidacion() {
+                if (!cantInput.name || !window.jQuery) return;
+                const valMsg = form?.querySelector('[data-valmsg-for="' + cantInput.name + '"]');
+                if (valMsg) {
+                    valMsg.textContent = "";
+                    valMsg.classList.remove("field-validation-error");
+                    valMsg.classList.add("field-validation-valid");
+                }
+            }
+
+            function validarCantidad() {
+                const raw = (cantInput.value || "").trim();
+                const tieneDecimalOSigno = /[.,eE\-+]/.test(raw);
+                const num = Number(raw);
+                const esSalida = (tipoSelect?.value || "").toLowerCase() === "salida";
+
+                let msg = "";
+                if (raw === "" || tieneDecimalOSigno || !Number.isInteger(num)) {
+                    msg = "Ingresa un número entero mayor o igual a 1 (no se permiten decimales ni signos).";
+                } else if (num < 1) {
+                    msg = "Ingresa un valor mayor o igual a 1.";
+                } else if (esSalida && num > stockActual) {
+                    msg = "La cantidad de salida (" + num + ") no puede ser mayor al stock actual (" + stockActual + ").";
+                }
+
+                cantInput.classList.toggle("is-invalid", Boolean(msg));
+                limpiarSpanValidacion();
+                if (spanError) {
+                    spanError.textContent = msg;
+                }
+                return msg;
+            }
+
+            cantInput.addEventListener("keydown", function (e) {
+                if ([".", ",", "e", "E", "-", "+"].includes(e.key)) {
+                    e.preventDefault();
+                    validarCantidad();
+                }
+            });
+
+            cantInput.addEventListener("input", function () {
+                if (/[.,eE\-+]/.test(this.value)) {
+                    this.value = this.value.replace(/[.,eE\-+]/g, "");
+                }
+                validarCantidad();
+            });
+
+            cantInput.addEventListener("change", validarCantidad);
+            cantInput.addEventListener("blur", validarCantidad);
+            tipoSelect?.addEventListener("change", validarCantidad);
+
+            form?.addEventListener("submit", function (e) {
+                const err = validarCantidad();
+                if (err) {
+                    e.preventDefault();
+                    cantInput.focus();
+                }
+            });
+        })();
+    </script>
+}

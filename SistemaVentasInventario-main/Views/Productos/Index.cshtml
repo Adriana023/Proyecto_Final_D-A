@@ -1,0 +1,482 @@
+@model IEnumerable<SistemaVentasInventario.Models.Producto>
+
+@{
+    ViewData["Title"] = "Productos";
+    var listaProductos = Model?.ToList() ?? new List<SistemaVentasInventario.Models.Producto>();
+    var totalProductos = listaProductos.Count;
+    var stockDisponible = listaProductos.Sum(p => p.StockActual > 0 ? p.StockActual : 0);
+    var esAdmin = User.IsInRole("Administrador");
+
+    var categorias = listaProductos
+        .Select(p => string.IsNullOrWhiteSpace(p.Categoria) ? "General" : p.Categoria.Trim())
+        .Distinct()
+        .OrderBy(c => c)
+        .ToList();
+
+    string ResolverImagenProducto(SistemaVentasInventario.Models.Producto prod)
+    {
+        if (!string.IsNullOrWhiteSpace(prod.ImagenUrl))
+        {
+            var url = prod.ImagenUrl.Trim();
+            if (url.StartsWith("~") || url.StartsWith("/") || url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+            {
+                return url;
+            }
+            return $"~/{url.TrimStart('/')}";
+        }
+
+        var codigo = (prod.Codigo ?? "").Trim().ToUpperInvariant();
+        return codigo switch
+        {
+            "CER-001" => "~/images/productos/taza-artesanal.jpg",
+            "CER-002" => "~/images/productos/plato-decorativo.jpg",
+            "CER-003" => "~/images/productos/florero-artesanal.jpg",
+            _ => "~/images/CyCr_logo.png"
+        };
+    }
+}
+
+<style>
+    .prod-page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .prod-title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 700;
+        color: #1e3d59;
+        margin: 0;
+    }
+
+    .prod-subtitle {
+        font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+        color: #6c757d;
+        font-size: 0.95rem;
+        margin: 0.25rem 0 0 0;
+    }
+
+    .kpi-card {
+        background: #ffffff;
+        border: 1px solid #e9ecef;
+        border-radius: 14px;
+        padding: 1.1rem 1.35rem;
+        box-shadow: 0 2px 8px rgba(30, 61, 89, 0.04);
+    }
+
+    .kpi-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.35rem;
+    }
+
+    .kpi-value {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #1e3d59;
+    }
+
+    .kpi-value-verde {
+        color: #1b7a3d;
+    }
+
+    .catalogo-card {
+        background: #ffffff;
+        border: 1px solid #e9ecef;
+        border-radius: 16px;
+        padding: 1.4rem;
+        box-shadow: 0 2px 10px rgba(30, 61, 89, 0.05);
+    }
+
+    .catalogo-titulo {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 700;
+        font-size: 1.35rem;
+        color: #1e3d59;
+        margin: 0;
+    }
+
+    .btn-nuevo-producto {
+        background-color: #e87a24;
+        border-color: #e87a24;
+        color: #ffffff;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 0.55rem 1.05rem;
+    }
+
+    .btn-nuevo-producto:hover,
+    .btn-nuevo-producto:focus {
+        background-color: #cf6717;
+        border-color: #cf6717;
+        color: #ffffff;
+    }
+
+    .buscador-input {
+        border-radius: 10px;
+        padding: 0.65rem 0.95rem;
+        border-color: #dee2e6;
+    }
+
+    .buscador-input:focus {
+        border-color: #e87a24;
+        box-shadow: 0 0 0 0.2rem rgba(232, 122, 36, 0.16);
+    }
+
+    .filtro-chip {
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 0.28rem 0.7rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .chip-todos {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    .chip-stock-bajo {
+        background-color: #ffedd5;
+        color: #9a3412;
+    }
+
+    .chip-categoria {
+        background-color: #dbeafe;
+        color: #1e40af;
+    }
+
+    .filtro-chip.active {
+        outline: 2px solid #1e3d59;
+        transform: translateY(-1px);
+    }
+
+    .producto-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem 0.25rem;
+        border-bottom: 1px solid #f1f3f5;
+    }
+
+    .producto-row:last-child {
+        border-bottom: 0;
+        padding-bottom: 0.25rem;
+    }
+
+    .producto-left {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        min-width: 0;
+    }
+
+    .producto-thumb {
+        width: 68px;
+        height: 68px;
+        border-radius: 14px;
+        object-fit: cover;
+        background-color: #f4f1ea;
+        border: 1px solid #ece8df;
+        flex-shrink: 0;
+    }
+
+    .producto-thumb-placeholder {
+        width: 68px;
+        height: 68px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #f7e6d5 0%, #fcefd9 100%);
+        color: #1e3d59;
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 700;
+        font-size: 1.2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .producto-nombre {
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: #1f2937;
+        margin-bottom: 0.15rem;
+    }
+
+    .producto-meta {
+        font-size: 0.88rem;
+        color: #6b7280;
+        margin-bottom: 0.2rem;
+    }
+
+    .producto-precio {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #1b7a3d;
+    }
+
+    .producto-right {
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    .estado-pill {
+        display: inline-block;
+        padding: 0.25rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        margin-bottom: 0.35rem;
+    }
+
+    .estado-disponible {
+        background-color: #dcfce7;
+        color: #15803d;
+    }
+
+    .estado-bajo {
+        background-color: #ffedd5;
+        color: #c2410c;
+    }
+
+    .estado-agotado {
+        background-color: #fee2e2;
+        color: #b91c1c;
+    }
+
+    .producto-unidades {
+        font-size: 0.88rem;
+        color: #6b7280;
+    }
+
+    .producto-acciones {
+        margin-top: 0.45rem;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+    }
+</style>
+
+<div class="prod-page-header">
+    <div>
+        <h2 class="prod-title">Productos</h2>
+        <p class="prod-subtitle">Gestiona los productos de tu taller artesanal</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6">
+        <div class="kpi-card">
+            <div class="kpi-label">Productos registrados</div>
+            <div class="kpi-value">@totalProductos</div>
+        </div>
+    </div>
+    <div class="col-sm-6">
+        <div class="kpi-card">
+            <div class="kpi-label">Stock disponible</div>
+            <div class="kpi-value kpi-value-verde">@stockDisponible</div>
+        </div>
+    </div>
+</div>
+
+<div class="catalogo-card">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+        <h3 class="catalogo-titulo">Catálogo</h3>
+
+        @if (esAdmin)
+        {
+            <a asp-controller="Productos" asp-action="Crear" class="btn btn-nuevo-producto">
+                + Nuevo producto
+            </a>
+        }
+    </div>
+
+    <div class="mb-3">
+        <input type="text"
+               id="txtBuscarProducto"
+               class="form-control buscador-input"
+               placeholder="Buscar por nombre o código..." />
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <button type="button" class="filtro-chip chip-todos active" data-filter-mode="todos">
+            Todos
+        </button>
+        <button type="button" class="filtro-chip chip-stock-bajo" data-filter-mode="bajo">
+            Stock bajo
+        </button>
+
+        <div class="dropdown">
+            <button type="button"
+                    class="filtro-chip chip-categoria dropdown-toggle"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                Categorías
+            </button>
+            <ul class="dropdown-menu">
+                <li>
+                    <button type="button" class="dropdown-item" data-categoria="">
+                        Todas las categorías
+                    </button>
+                </li>
+                @foreach (var cat in categorias)
+                {
+                    <li>
+                        <button type="button" class="dropdown-item" data-categoria="@cat.ToLower()">
+                            @cat
+                        </button>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <div id="listaProductosCatalogo">
+        @foreach (var item in listaProductos)
+        {
+            var stockBajo = item.StockActual <= item.StockMinimo;
+            var sinStock = item.StockActual <= 0;
+            var categoriaTexto = string.IsNullOrWhiteSpace(item.Categoria) ? "General" : item.Categoria.Trim();
+            var unidadTexto = string.IsNullOrWhiteSpace(item.UnidadMedida) ? "unidades" : item.UnidadMedida.Trim();
+            var simboloMoneda = string.Equals(item.Moneda, "USD", StringComparison.OrdinalIgnoreCase) ? "$" : "S/";
+            var inicial = !string.IsNullOrWhiteSpace(item.Nombre) ? item.Nombre.Trim()[0].ToString().ToUpper() : "P";
+            var rutaImagen = ResolverImagenProducto(item);
+
+            <div class="producto-row"
+                 data-nombre="@((item.Nombre ?? "").ToLower())"
+                 data-codigo="@((item.Codigo ?? "").ToLower())"
+                 data-categoria="@categoriaTexto.ToLower()"
+                 data-stock-bajo="@(stockBajo ? "true" : "false")">
+
+                <div class="producto-left">
+                    <img src="@Url.Content(rutaImagen)"
+                         alt="@item.Nombre"
+                         class="producto-thumb"
+                         onerror="if (!this.dataset.fallback) { this.dataset.fallback = '1'; this.src='@Url.Content("~/images/CyCr_logo.png")'; } else { this.style.display='none'; this.nextElementSibling.style.display='inline-flex'; }" />
+                    <div class="producto-thumb-placeholder" style="display: none;">@inicial</div>
+
+                    <div>
+                        <div class="producto-nombre">@item.Nombre</div>
+                        <div class="producto-meta">@item.Codigo · @categoriaTexto</div>
+                        <div class="producto-precio">@simboloMoneda @item.PrecioVenta.ToString("0.00")</div>
+                    </div>
+                </div>
+
+                <div class="producto-right">
+                    @if (sinStock)
+                    {
+                        <div><span class="estado-pill estado-agotado">Sin stock</span></div>
+                    }
+                    else if (stockBajo)
+                    {
+                        <div><span class="estado-pill estado-bajo">Stock bajo</span></div>
+                    }
+                    else
+                    {
+                        <div><span class="estado-pill estado-disponible">Disponible</span></div>
+                    }
+
+                    <div class="producto-unidades">@item.StockActual @unidadTexto</div>
+
+                    @if (esAdmin)
+                    {
+                        <div class="producto-acciones">
+                            <a asp-controller="Productos"
+                               asp-action="Editar"
+                               asp-route-id="@item.Id"
+                               class="btn btn-outline-secondary btn-sm">
+                                Editar
+                            </a>
+                            <a asp-controller="Inventario"
+                               asp-action="Ajustar"
+                               asp-route-id="@item.Id"
+                               class="btn btn-outline-primary btn-sm">
+                                Stock
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div id="sinResultadosCatalogo" class="text-center text-muted py-4" style="display: none;">
+            No se encontraron productos con ese filtro.
+        </div>
+
+        @if (!listaProductos.Any())
+        {
+            <div class="text-center text-muted py-4">
+                No hay productos registrados todavía.
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const inputBuscar = document.getElementById("txtBuscarProducto");
+            const chips = document.querySelectorAll(".filtro-chip[data-filter-mode]");
+            const itemsCategoria = document.querySelectorAll(".dropdown-item[data-categoria]");
+            const filas = document.querySelectorAll("#listaProductosCatalogo .producto-row");
+            const vacioMsg = document.getElementById("sinResultadosCatalogo");
+
+            let modoFiltro = "todos";
+            let categoriaSeleccionada = "";
+
+            function aplicarFiltros() {
+                const texto = (inputBuscar?.value || "").trim().toLowerCase();
+                let visibles = 0;
+
+                filas.forEach(fila => {
+                    const nombre = fila.getAttribute("data-nombre") || "";
+                    const codigo = fila.getAttribute("data-codigo") || "";
+                    const categoria = fila.getAttribute("data-categoria") || "";
+                    const esBajo = fila.getAttribute("data-stock-bajo") === "true";
+
+                    const coincideTexto = !texto || nombre.includes(texto) || codigo.includes(texto);
+                    const coincideModo = modoFiltro !== "bajo" || esBajo;
+                    const coincideCategoria = !categoriaSeleccionada || categoria === categoriaSeleccionada;
+
+                    if (coincideTexto && coincideModo && coincideCategoria) {
+                        fila.style.display = "";
+                        visibles++;
+                    } else {
+                        fila.style.display = "none";
+                    }
+                });
+
+                if (vacioMsg) {
+                    vacioMsg.style.display = (filas.length > 0 && visibles === 0) ? "" : "none";
+                }
+            }
+
+            inputBuscar?.addEventListener("input", aplicarFiltros);
+
+            chips.forEach(chip => {
+                chip.addEventListener("click", function () {
+                    chips.forEach(c => c.classList.remove("active"));
+                    this.classList.add("active");
+                    modoFiltro = this.getAttribute("data-filter-mode") || "todos";
+                    aplicarFiltros();
+                });
+            });
+
+            itemsCategoria.forEach(item => {
+                item.addEventListener("click", function () {
+                    categoriaSeleccionada = this.getAttribute("data-categoria") || "";
+                    aplicarFiltros();
+                });
+            });
+        })();
+    </script>
+}

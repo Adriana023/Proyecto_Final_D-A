@@ -1,0 +1,48 @@
+@model SistemaVentasInventario.Models.MovimientoInventario
+
+@{
+    ViewData["Title"] = "Movimiento de inventario";
+    var producto = (SistemaVentasInventario.Models.Producto)ViewBag.Producto;
+}
+
+<h2>Movimiento de inventario</h2>
+
+<p>
+    Producto: <strong>@producto.Codigo - @producto.Nombre</strong><br />
+    Stock actual: <strong>@producto.StockActual</strong>
+</p>
+
+<form asp-action="Movimiento" asp-route-id="@producto.Id" method="post">
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="form-group mb-3">
+        <label asp-for="TipoMovimiento">Tipo de movimiento</label>
+        <select asp-for="TipoMovimiento" class="form-select">
+            <option value="">Selecciona un tipo</option>
+            <option value="Entrada">Entrada</option>
+            <option value="Salida">Salida</option>
+        </select>
+        <span asp-validation-for="TipoMovimiento" class="text-danger"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Cantidad"></label>
+        <input asp-for="Cantidad" class="form-control" type="number" min="1" />
+        <span asp-validation-for="Cantidad" class="text-danger"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Motivo"></label>
+        <input asp-for="Motivo" class="form-control" />
+        <span asp-validation-for="Motivo" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Guardar movimiento</button>
+    <a asp-action="Index" class="btn btn-secondary">Volver</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,59 @@
+@model IEnumerable<SistemaVentasInventario.Models.Pedido>
+
+@{
+    ViewData["Title"] = "Pedidos";
+}
+
+<h2>Lista de pedidos</h2>
+
+<p>
+    <a asp-action="Crear" class="btn btn-primary">Registrar pedido</a>
+</p>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success">@TempData["Mensaje"]</div>
+}
+
+<table class="table table-striped table-bordered">
+    <thead>
+        <tr>
+            <th>Número</th>
+            <th>Fecha</th>
+            <th>Entrega estimada</th>
+            <th>Cliente</th>
+            <th>Estado</th>
+            <th>Total</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var pedido in Model)
+        {
+            <tr>
+                <td>@pedido.NumeroPedido</td>
+                <td>@pedido.Fecha.ToString("dd/MM/yyyy")</td>
+                <td>
+                    @(pedido.FechaEntrega?.ToString("dd/MM/yyyy") ?? "—")
+                </td>
+                <td>@pedido.Cliente.Apellidos, @pedido.Cliente.Nombres</td>
+                <td>@pedido.Estado</td>
+                <td>S/ @pedido.Total.ToString("N2")</td>
+                <td>
+                    <a asp-action="Detalle"
+                       asp-route-id="@pedido.Id"
+                       class="btn btn-info btn-sm">
+                        Ver detalle
+                    </a>
+                </td>
+            </tr>
+        }
+
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="7">No hay pedidos registrados.</td>
+            </tr>
+        }
+    </tbody>
+</table>

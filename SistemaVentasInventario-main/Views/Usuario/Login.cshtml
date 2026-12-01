@@ -1,0 +1,215 @@
+﻿@model SistemaVentasInventario.ViewModels.LoginVM
+
+@{
+    ViewData["Title"] = "Iniciar sesión";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión - Colores &amp; Creaciones</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <style>
+            :root {
+                --cycr-marino: #1e3d59;
+                --cycr-marino-claro: #2b547e;
+                --cycr-naranja: #e87a24;
+                --cycr-naranja-oscuro: #cf6717;
+                --cycr-mostaza: #f4b41a;
+                --cycr-fondo-1: #f7f5f2;
+                --cycr-fondo-2: #ebe5dc;
+            }
+
+            body {
+                min-height: 100vh;
+                background: linear-gradient(135deg, var(--cycr-fondo-1) 0%, var(--cycr-fondo-2) 100%);
+                color: var(--cycr-marino);
+                font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+            }
+
+            .login-card {
+                width: 100%;
+                max-width: 440px;
+                border: 0;
+                border-radius: 20px;
+                overflow: hidden;
+                background-color: #ffffff;
+            }
+
+            .login-header {
+                background: linear-gradient(135deg, var(--cycr-marino) 0%, var(--cycr-marino-claro) 100%);
+                color: #ffffff;
+                padding: 28px 24px;
+                border-bottom: 4px solid var(--cycr-naranja);
+            }
+
+            .brand-mark {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 8px 12px;
+                border-radius: 16px;
+                background: #ffffff;
+                margin-bottom: 14px;
+                box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+            }
+
+            .brand-logo-img {
+                height: 64px;
+                width: auto;
+                object-fit: contain;
+            }
+
+            .brand-title {
+                font-family: Georgia, "Times New Roman", serif;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+                color: #ffffff;
+            }
+
+            .brand-kicker {
+                font-size: 0.72rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                color: var(--cycr-mostaza);
+                margin-bottom: 4px;
+            }
+
+            .login-body {
+                padding: 28px;
+            }
+
+            .login-title {
+                font-family: Georgia, "Times New Roman", serif;
+                color: var(--cycr-marino);
+            }
+
+            .form-control {
+                min-height: 46px;
+                border-radius: 10px;
+                border-color: #dce3ea;
+                font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+            }
+
+                .form-control:focus {
+                    border-color: var(--cycr-naranja);
+                    box-shadow: 0 0 0 0.2rem rgba(232, 122, 36, 0.2);
+                }
+
+            .btn-login {
+                min-height: 47px;
+                border: 0;
+                border-radius: 10px;
+                background: var(--cycr-naranja);
+                color: #ffffff;
+                font-weight: 600;
+                font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+                transition: background-color 0.15s ease;
+            }
+
+                .btn-login:hover {
+                    background: var(--cycr-naranja-oscuro);
+                    color: #ffffff;
+                }
+
+            .validation-message {
+                font-size: 0.875rem;
+            }
+    </style>
+</head>
+
+<body>
+    <main class="container min-vh-100 d-flex justify-content-center align-items-center py-4">
+        <section class="card login-card shadow-lg">
+
+            <header class="login-header text-center">
+                <div class="brand-mark">
+                    <img src="~/images/Logo_CyCr.jpeg"
+                         alt="Logo Colores y Creaciones"
+                         asp-append-version="true"
+                         class="brand-logo-img"
+                         onerror="this.parentElement.style.display='none';" />
+                </div>
+                <div class="brand-kicker">Cerámica Utilitaria</div>
+                <h1 class="h3 brand-title mb-2">Colores &amp; Creaciones</h1>
+                <p class="mb-0 opacity-75">Sistema de ventas e inventario</p>
+            </header>
+
+            <div class="login-body">
+                <h2 class="h4 fw-bold login-title mb-2">Bienvenido</h2>
+                <p class="text-secondary mb-4">Ingresa tus credenciales para continuar.</p>
+
+                <form asp-controller="Usuario"
+                      asp-action="Login"
+                      method="post"
+                      autocomplete="off">
+
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="alert alert-danger validation-message"
+                         role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Correo" class="form-label fw-semibold">
+                            Correo electrónico
+                        </label>
+
+                        <input asp-for="Correo"
+                               class="form-control"
+                               type="email"
+                               autocomplete="off"
+                               value=""
+                               placeholder="Ingresa tu correo" />
+
+                        <span asp-validation-for="Correo"
+                              class="text-danger validation-message"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Password" class="form-label fw-semibold">
+                            Contraseña
+                        </label>
+
+                        <input asp-for="Password"
+                               class="form-control"
+                               type="password"
+                               autocomplete="new-password"
+                               value=""
+                               placeholder="Ingresa tu contraseña" />
+
+                        <span asp-validation-for="Password"
+                              class="text-danger validation-message"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-login w-100">
+                        Iniciar sesión
+                    </button>
+                </form>
+
+                <p class="text-secondary text-center small mt-4 mb-0">
+                    Acceso exclusivo para personal autorizado.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+    <script>
+            window.addEventListener("pageshow", function () {
+                const correo = document.getElementById("@Html.IdFor(m => m.Correo)");
+                const password = document.getElementById("@Html.IdFor(m => m.Password)");
+                if (correo && !correo.value) correo.value = "";
+                if (password) password.value = "";
+            });
+    </script>
+</body>
+</html>

@@ -1,0 +1,259 @@
+﻿@model IEnumerable<dynamic>
+
+@{
+    ViewData["Title"] = "Almacén";
+    var filas = Model?.ToList() ?? new List<dynamic>();
+
+    // Ajusta estos nombres si tu controlador envía propiedades distintas
+    int totalAlmacenes = filas.Count;
+    int totalProductos = 0;
+    long totalUnidades = 0;
+    int totalAlertas = 0;
+
+    foreach (var f in filas)
+    {
+        try { totalProductos += Convert.ToInt32(f.ProductosRegistrados ?? f.CantidadProductos ?? 0); } catch { }
+        try { totalUnidades += Convert.ToInt64(f.UnidadesTotales ?? f.StockTotal ?? f.Unidades ?? 0); } catch { }
+        try { totalAlertas += Convert.ToInt32(f.Alertas ?? f.AlertasCount ?? f.StockBajo ?? 0); } catch { }
+    }
+}
+
+<style>
+    .alm-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+    }
+
+    .alm-title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 700;
+        color: #1e3d59;
+        margin: 0;
+    }
+
+    .alm-subtitle {
+        font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+        color: #6c757d;
+        font-size: 0.95rem;
+        margin: 0.25rem 0 0 0;
+    }
+
+    .btn-alm-primary {
+        background-color: #1e3d59;
+        border-color: #1e3d59;
+        color: #ffffff;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 0.5rem 1rem;
+    }
+
+    .btn-alm-primary:hover,
+    .btn-alm-primary:focus {
+        background-color: #152b3f;
+        border-color: #152b3f;
+        color: #ffffff;
+    }
+
+    .btn-alm-secondary {
+        background-color: #ffffff;
+        border-color: #dee2e6;
+        color: #1e3d59;
+        font-weight: 600;
+        border-radius: 10px;
+        padding: 0.5rem 1rem;
+    }
+
+    .btn-alm-secondary:hover,
+    .btn-alm-secondary:focus {
+        background-color: #faf8f5;
+        border-color: #e87a24;
+        color: #e87a24;
+    }
+
+    .kpi-card {
+        background: #ffffff;
+        border: 1px solid #e9ecef;
+        border-radius: 14px;
+        padding: 1.05rem 1.3rem;
+        box-shadow: 0 2px 8px rgba(30, 61, 89, 0.04);
+    }
+
+    .kpi-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+    }
+
+    .kpi-value {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.85rem;
+        font-weight: 700;
+        line-height: 1.1;
+        color: #1e3d59;
+    }
+
+    .kpi-value-verde {
+        color: #1b7a3d;
+    }
+
+    .kpi-value-naranja {
+        color: #e87a24;
+    }
+
+    .alm-panel {
+        background: #ffffff;
+        border: 1px solid #e9ecef;
+        border-radius: 16px;
+        padding: 1.35rem;
+        box-shadow: 0 2px 10px rgba(30, 61, 89, 0.05);
+    }
+
+    .alm-panel-title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 700;
+        font-size: 1.25rem;
+        color: #1e3d59;
+        margin: 0 0 1rem 0;
+    }
+
+    .alm-table {
+        margin-bottom: 0;
+        font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    }
+
+    .alm-table thead th {
+        background-color: #faf8f5;
+        color: #1e3d59;
+        font-weight: 700;
+        font-size: 0.85rem;
+        border-bottom: 2px solid #ece8df;
+        padding: 0.85rem 1rem;
+    }
+
+    .alm-table tbody td {
+        padding: 0.95rem 1rem;
+        vertical-align: middle;
+        border-color: #f1f3f5;
+    }
+
+    .alm-table tbody tr:hover {
+        background-color: #fcfbf9;
+    }
+
+    .badge-sin-alerta {
+        background-color: #dcfce7;
+        color: #15803d;
+        font-weight: 600;
+        font-size: 0.78rem;
+        padding: 0.3rem 0.75rem;
+        border-radius: 999px;
+    }
+
+    .badge-con-alerta {
+        background-color: #ffedd5;
+        color: #c2410c;
+        font-weight: 600;
+        font-size: 0.78rem;
+        padding: 0.3rem 0.75rem;
+        border-radius: 999px;
+    }
+</style>
+
+<div class="alm-header">
+    <div>
+        <h2 class="alm-title">Almacén</h2>
+        <p class="alm-subtitle">Resumen de existencias y alertas por ubicación</p>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-controller="Inventario" asp-action="Index" class="btn btn-alm-primary">
+            Ver Inventario
+        </a>
+        <a asp-controller="Productos" asp-action="Index" class="btn btn-alm-secondary">
+            Ver Productos
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Almacenes activos</div>
+            <div class="kpi-value">@totalAlmacenes</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Unidades totales</div>
+            <div class="kpi-value kpi-value-verde">@totalUnidades</div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="kpi-card">
+            <div class="kpi-label">Alertas de stock</div>
+            <div class="kpi-value kpi-value-naranja">@totalAlertas</div>
+        </div>
+    </div>
+</div>
+
+<div class="alm-panel">
+    <h3 class="alm-panel-title">Ubicaciones y existencias</h3>
+
+    <div class="table-responsive">
+        <table class="table alm-table">
+            <thead>
+                <tr>
+                    <th>Almacén</th>
+                    <th>Productos registrados</th>
+                    <th>Unidades totales</th>
+                    <th>Alertas (stock bajo / sin stock)</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (filas.Any())
+                {
+                    foreach (var item in filas)
+                    {
+                        string nombreAlmacen = "Almacén Principal";
+                        int cantProductos = 0;
+                        long cantUnidades = 0;
+                        int cantAlertas = 0;
+
+                        try { nombreAlmacen = Convert.ToString(item.Almacen ?? item.Nombre ?? "Almacén Principal") ?? "Almacén Principal"; } catch { }
+                        try { cantProductos = Convert.ToInt32(item.ProductosRegistrados ?? item.CantidadProductos ?? 0); } catch { }
+                        try { cantUnidades = Convert.ToInt64(item.UnidadesTotales ?? item.StockTotal ?? item.Unidades ?? 0); } catch { }
+                        try { cantAlertas = Convert.ToInt32(item.Alertas ?? item.AlertasCount ?? item.StockBajo ?? 0); } catch { }
+
+                        <tr>
+                            <td class="fw-semibold" style="color: #1e3d59;">@nombreAlmacen</td>
+                            <td>@cantProductos</td>
+                            <td><strong>@cantUnidades</strong></td>
+                            <td>
+                                @if (cantAlertas > 0)
+                                {
+                                    <span class="badge-con-alerta">@cantAlertas alerta(s)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-sin-alerta">Sin alertas</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">
+                            No hay almacenes registrados para mostrar.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,319 @@
+﻿@model SistemaVentasInventario.Controllers.ComprasController.NuevaCompraVM
+
+@{
+    ViewData["Title"] = "Nueva compra";
+    const int aniosPermitidosAdelante = 1;
+    var hoyDate = DateTime.Today;
+    var maxDateObj = hoyDate.AddYears(aniosPermitidosAdelante);
+
+    var hoy = hoyDate.ToString("yyyy-MM-dd");
+    var fechaMaxima = maxDateObj.ToString("yyyy-MM-dd");
+
+    var fechaBase = Model.FechaCompra == default ? hoyDate : Model.FechaCompra.Date;
+    if (fechaBase < hoyDate || fechaBase > maxDateObj)
+    {
+        fechaBase = hoyDate;
+    }
+    var fechaValor = fechaBase.ToString("yyyy-MM-dd");
+}
+
+<style>
+    .compra-card {
+        background: #ffffff;
+        border: 1px solid #e2dfd9;
+        border-top: 4px solid #e87a24;
+        border-radius: 14px;
+        padding: 24px 28px;
+        box-shadow: 0 4px 16px rgba(30, 61, 89, 0.06);
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .compra-title {
+        color: #1e3d59;
+        font-weight: 700;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #e87a24;
+        box-shadow: 0 0 0 0.2rem rgba(232, 122, 36, 0.18);
+    }
+
+    .btn-compra-brand {
+        background-color: #e87a24;
+        border-color: #e87a24;
+        color: #ffffff;
+        font-weight: 600;
+    }
+
+    .btn-compra-brand:hover {
+        background-color: #cf6717;
+        border-color: #cf6717;
+        color: #ffffff;
+    }
+
+    .campo-ayuda {
+        font-size: 0.8rem;
+        color: #64748b;
+    }
+
+    .validation-summary-errors:empty,
+    .validation-summary-valid {
+        display: none;
+    }
+</style>
+
+<div class="compra-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h2 class="compra-title h4 mb-0">Nueva compra</h2>
+            <div class="text-muted small">Registra el ingreso de mercadería y actualiza el inventario</div>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Volver a Compras</a>
+    </div>
+
+    <div id="alertaValidacionCompra" class="alert alert-warning d-none rounded-3" role="alert">
+        <strong>Corrige los siguientes puntos antes de guardar:</strong>
+        <ul id="listaErroresCompra" class="mb-0 mt-1 small"></ul>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger rounded-3" role="alert"></div>
+
+    <form id="formNuevaCompra" asp-action="Crear" method="post" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="CantidadSolicitada" />
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="ProductoId" class="form-label fw-semibold"></label>
+                <select asp-for="ProductoId" class="form-select" asp-items="Model.Productos" required>
+                    <option value="">-- Selecciona un producto --</option>
+                </select>
+                <div class="campo-ayuda">Obligatorio. Selecciona el producto que ingresará al almacén.</div>
+                <span asp-validation-for="ProductoId" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="Proveedor" class="form-label fw-semibold"></label>
+                <input asp-for="Proveedor" type="text" class="form-control" maxlength="150" required placeholder="Ej. Distribuidora Norte S.A.C." />
+                <div class="campo-ayuda">Obligatorio. Escribe el nombre o razón social del proveedor.</div>
+                <span asp-validation-for="Proveedor" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label asp-for="Cantidad" class="form-label fw-semibold"></label>
+                <input asp-for="Cantidad" type="number" step="1" min="1"
+                       data-max-solicitada="@(Model.CantidadSolicitada?.ToString() ?? "")"
+                       class="form-control" required />
+                <div class="campo-ayuda">
+                    No se aceptan negativos ni cero (entero mayor a 0).
+                    @if (Model.CantidadSolicitada.HasValue)
+                    {
+                        <span>Máximo solicitado: <strong>@Model.CantidadSolicitada.Value</strong>.</span>
+                    }
+                </div>
+                <span id="errorCantidadVivo" asp-validation-for="Cantidad" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label asp-for="CostoUnitario" class="form-label fw-semibold"></label>
+                <input asp-for="CostoUnitario" type="number" step="0.01" min="0.01" class="form-control" required />
+                <div class="campo-ayuda">No se aceptan negativos ni cero (mayor que 0.00).</div>
+                <span id="errorCostoVivo" asp-validation-for="CostoUnitario" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label asp-for="Observacion" class="form-label fw-semibold">Guía / Factura / Nota</label>
+                <input asp-for="Observacion" type="text" class="form-control" maxlength="100" required placeholder="Ej. F001-00421" />
+                <div class="campo-ayuda">Ingresa el número de guía, factura o nota de ingreso.</div>
+                <span asp-validation-for="Observacion" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label asp-for="FechaCompra" class="form-label fw-semibold"></label>
+                <input asp-for="FechaCompra" type="date"
+                       value="@fechaValor" min="@hoy" max="@fechaMaxima"
+                       class="form-control" required />
+                <div class="campo-ayuda">
+                    Fecha actual por defecto (@hoyDate.ToString("dd/MM/yyyy")). Solo desde hoy hacia adelante hasta @maxDateObj.ToString("dd/MM/yyyy") (no se permiten fechas hacia atrás).
+                </div>
+                <span id="errorFechaVivo" asp-validation-for="FechaCompra" class="text-danger small d-block"></span>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 pt-2">
+            <button type="submit" class="btn btn-compra-brand px-4">Guardar compra</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        if (window.jQuery && $.validator) {
+            $.extend($.validator.messages, {
+                required: "Este campo es obligatorio. Complétalo para continuar.",
+                number: "Ingresa un número válido.",
+                digits: "Ingresa solo números enteros.",
+                min: $.validator.format("No se permiten valores negativos ni menores a {0}."),
+                max: $.validator.format("Ingresa un valor menor o igual a {0}."),
+                maxlength: $.validator.format("Escribe máximo {0} caracteres.")
+            });
+        }
+
+        (function () {
+            const ANIOS_PERMITIDOS_ADELANTE = @aniosPermitidosAdelante;
+            const form = document.getElementById("formNuevaCompra");
+            const alerta = document.getElementById("alertaValidacionCompra");
+            const lista = document.getElementById("listaErroresCompra");
+
+            const cantidadInput = document.getElementById("Cantidad");
+            const costoInput = document.getElementById("CostoUnitario");
+            const fechaInput = document.getElementById("FechaCompra");
+
+            const errorCantidadVivo = document.getElementById("errorCantidadVivo");
+            const errorCostoVivo = document.getElementById("errorCostoVivo");
+            const errorFechaVivo = document.getElementById("errorFechaVivo");
+
+            function setEstadoCampo(input, span, mensaje) {
+                if (!input) return;
+                const tieneError = Boolean(mensaje);
+                input.classList.toggle("is-invalid", tieneError);
+                if (span) {
+                    span.textContent = mensaje || "";
+                }
+            }
+
+            function validarCantidad() {
+                if (!cantidadInput) return null;
+                const raw = cantidadInput.value.trim();
+                const cantidad = parseInt(raw, 10);
+                const maxSolicitadaRaw = cantidadInput.dataset.maxSolicitada ?? "";
+                const maxSolicitada = maxSolicitadaRaw !== "" ? parseInt(maxSolicitadaRaw, 10) : null;
+
+                let msg = "";
+                if (raw === "" || isNaN(cantidad)) {
+                    msg = "Cantidad obligatoria: escribe un número entero mayor a 0.";
+                } else if (cantidad < 0) {
+                    msg = "No se aceptan números negativos en cantidad. Escribe un entero mayor a 0.";
+                } else if (cantidad === 0) {
+                    msg = "La cantidad debe ser mayor a 0. Escribe al menos 1 unidad.";
+                } else if (maxSolicitada !== null && !isNaN(maxSolicitada) && cantidad > maxSolicitada) {
+                    msg = `Cantidad excedida: ingresaste ${cantidad}, pero la cantidad solicitada es ${maxSolicitada}. Reduce la cantidad a ${maxSolicitada} o menos.`;
+                }
+
+                setEstadoCampo(cantidadInput, errorCantidadVivo, msg);
+                return msg || null;
+            }
+
+            function validarCosto() {
+                if (!costoInput) return null;
+                const raw = costoInput.value.trim();
+                const costo = parseFloat(raw);
+
+                let msg = "";
+                if (raw === "" || isNaN(costo)) {
+                    msg = "Costo unitario obligatorio: escribe un monto mayor a 0.00.";
+                } else if (costo < 0) {
+                    msg = "No se aceptan costos negativos. Ingresa un monto positivo mayor a 0.00.";
+                } else if (costo === 0) {
+                    msg = "El costo unitario debe ser mayor a 0.00.";
+                }
+
+                setEstadoCampo(costoInput, errorCostoVivo, msg);
+                return msg || null;
+            }
+
+            function validarFecha() {
+                if (!fechaInput) return null;
+                const fechaStr = (fechaInput.value || "").trim();
+                if (!fechaStr) {
+                    const msg = "Falta la fecha de compra: selecciona una fecha válida desde hoy hacia adelante.";
+                    setEstadoCampo(fechaInput, errorFechaVivo, msg);
+                    return msg;
+                }
+
+                const partes = fechaStr.split("-");
+                const anio = Number(partes[0]);
+                const mes = Number(partes[1]);
+                const dia = Number(partes[2]);
+
+                const ahora = new Date();
+                const hoyDate = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+                const maxDate = new Date(hoyDate.getFullYear() + ANIOS_PERMITIDOS_ADELANTE, hoyDate.getMonth(), hoyDate.getDate());
+                const anioMaxPermitido = hoyDate.getFullYear() + ANIOS_PERMITIDOS_ADELANTE;
+
+                let msg = "";
+                if (isNaN(anio) || partes[0].length > 4 || anio < hoyDate.getFullYear() || anio > anioMaxPermitido) {
+                    msg = `Año inválido (${partes[0]}): no se permiten años anteriores ni muy lejanos. Debe estar entre ${hoyDate.getFullYear()} y ${anioMaxPermitido}.`;
+                } else {
+                    const fechaSel = new Date(anio, mes - 1, dia);
+                    if (isNaN(fechaSel.getTime())) {
+                        msg = "Fecha inválida: la fecha ingresada no existe.";
+                    } else if (fechaSel < hoyDate) {
+                        msg = `Fecha hacia atrás no permitida: la fecha de compra debe ser desde hoy (${hoyDate.toLocaleDateString("es-PE")}) hacia adelante.`;
+                    } else if (fechaSel > maxDate) {
+                        msg = `Fecha fuera de límite: supera la fecha máxima permitida (${maxDate.toLocaleDateString("es-PE")}).`;
+                    }
+                }
+
+                setEstadoCampo(fechaInput, errorFechaVivo, msg);
+                return msg || null;
+            }
+
+            cantidadInput?.addEventListener("input", validarCantidad);
+            cantidadInput?.addEventListener("blur", validarCantidad);
+            costoInput?.addEventListener("input", validarCosto);
+            costoInput?.addEventListener("blur", validarCosto);
+            fechaInput?.addEventListener("change", validarFecha);
+            fechaInput?.addEventListener("input", validarFecha);
+            fechaInput?.addEventListener("blur", validarFecha);
+
+            form?.addEventListener("submit", function (e) {
+                const errores = [];
+
+                const productoId = document.getElementById("ProductoId")?.value.trim() ?? "";
+                const proveedor = document.getElementById("Proveedor")?.value.trim() ?? "";
+                const documento = document.getElementById("Observacion")?.value.trim() ?? "";
+
+                if (!productoId || productoId === "0") {
+                    errores.push("Falta el Producto: selecciona un producto válido de la lista.");
+                }
+                if (!proveedor || proveedor.length < 2) {
+                    errores.push("Proveedor inválido: escribe el nombre del proveedor (mínimo 2 caracteres).");
+                } else if (!/[a-zA-ZÁÉÍÓÚáéíóúÑñ]/.test(proveedor)) {
+                    errores.push("Proveedor inválido: el nombre debe contener letras, no solo números o símbolos.");
+                }
+
+                const errCant = validarCantidad();
+                if (errCant) errores.push(errCant);
+
+                const errCosto = validarCosto();
+                if (errCosto) errores.push(errCosto);
+
+                if (!documento) {
+                    errores.push("Falta Guía / Factura / Nota: ingresa el número del comprobante o guía (ej. F001-00421).");
+                }
+
+                const errFecha = validarFecha();
+                if (errFecha) errores.push(errFecha);
+
+                if (errores.length > 0) {
+                    e.preventDefault();
+                    lista.innerHTML = errores.map(err => `<li>${err}</li>`).join("");
+                    alerta.classList.remove("d-none");
+                    alerta.scrollIntoView({ behavior: "smooth", block: "center" });
+                } else {
+                    alerta.classList.add("d-none");
+                    lista.innerHTML = "";
+                }
+            });
+        })();
+    </script>
+}

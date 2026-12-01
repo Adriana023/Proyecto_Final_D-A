@@ -1,0 +1,206 @@
+﻿@model SistemaVentasInventario.ViewModels.InicioVM
+
+@{
+    ViewData["Title"] = "Inicio";
+}
+
+<div class="cycr-panel">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 pb-2 border-bottom">
+        <div>
+            <h1 class="cycr-titulo h3 mb-0">Panel principal</h1>
+            <div class="cycr-subtitulo">Resumen de las operaciones del sistema.</div>
+        </div>
+        <span class="badge-cycr-activo">Cerámica Utilitaria</span>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="cycr-kpi-card cycr-kpi-card--verde h-100">
+                <div class="cycr-subtitulo fw-semibold">Productos activos</div>
+                <div class="fs-3 fw-bold mt-1" style="color: var(--cycr-verde);">@Model.ProductosActivos</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="cycr-kpi-card cycr-kpi-card--marino h-100">
+                <div class="cycr-subtitulo fw-semibold">Ventas de hoy</div>
+                <div class="fs-3 fw-bold mt-1" style="color: var(--cycr-marino);">@Model.VentasHoyCantidad</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="cycr-kpi-card h-100">
+                <div class="cycr-subtitulo fw-semibold">Total vendido hoy</div>
+                <div class="fs-3 fw-bold mt-1" style="color: var(--cycr-naranja);">S/ @Model.VentasHoyTotal.ToString("N2")</div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="cycr-kpi-card cycr-kpi-card--mostaza h-100">
+                <div class="cycr-subtitulo fw-semibold">Pedidos pendientes</div>
+                <div class="fs-3 fw-bold mt-1" style="color: #8a5c00;">@Model.PedidosPendientes</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cycr-grafico-box mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="cycr-titulo h5 mb-0">Indicadores operativos</h2>
+                <div class="cycr-subtitulo">Comparativa visual de actividad y alertas actuales</div>
+            </div>
+            <div class="small text-muted">
+                <span class="cycr-leyenda-dot cycr-dot-verde"></span>Productos activos
+                <span class="cycr-leyenda-dot cycr-dot-marino ms-2"></span>Ventas hoy
+                <span class="cycr-leyenda-dot cycr-dot-naranja ms-2"></span>Stock bajo
+                <span class="cycr-leyenda-dot cycr-dot-mostaza ms-2"></span>Pedidos pendientes
+            </div>
+        </div>
+        <canvas id="graficoPanelPrincipal" height="85"></canvas>
+    </div>
+
+    <div class="mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="cycr-titulo h5 mb-0">Ventas recientes</h2>
+            <span class="badge-cycr-naranja">@Model.VentasRecientes.Count() registros</span>
+        </div>
+
+        <div class="cycr-tabla-wrap">
+            <table class="table cycr-tabla">
+                <thead>
+                    <tr>
+                        <th>Número</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var venta in Model.VentasRecientes)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@venta.NumeroVenta</td>
+                            <td>@venta.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@venta.Cliente.Apellidos, @venta.Cliente.Nombres</td>
+                            <td class="fw-semibold">S/ @venta.Total.ToString("N2")</td>
+                        </tr>
+                    }
+
+                    @if (!Model.VentasRecientes.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="cycr-vacio">
+                                <span class="badge-cycr-alerta me-2">Sin ventas</span>
+                                Todavía no hay ventas registradas.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="cycr-titulo h5 mb-0">
+                Productos con stock bajo
+                <span class="badge-cycr-alerta ms-2">@Model.ProductosStockBajoCantidad</span>
+            </h2>
+        </div>
+
+        <div class="cycr-tabla-wrap">
+            <table class="table cycr-tabla">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>Stock actual</th>
+                        <th>Stock mínimo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var producto in Model.ProductosStockBajo)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@producto.Codigo</td>
+                            <td>@producto.Nombre</td>
+                            <td><span class="badge-cycr-alerta">@producto.StockActual</span></td>
+                            <td>@producto.StockMinimo</td>
+                        </tr>
+                    }
+
+                    @if (!Model.ProductosStockBajo.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="cycr-vacio">
+                                <span class="badge-cycr-activo me-2">Al día</span>
+                                No hay productos con stock bajo.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        (function () {
+            const canvas = document.getElementById("graficoPanelPrincipal");
+            if (!canvas || typeof Chart === "undefined") return;
+
+            const colores = (typeof paletaCeramica !== "undefined")
+                ? paletaCeramica
+                : {
+                    naranja: "#e87a24",
+                    marino: "#1e3d59",
+                    mostaza: "#f4b41a",
+                    verde: "#1b7a3d"
+                };
+
+            new Chart(canvas, {
+                type: "bar",
+                data: {
+                    labels: [
+                        "Productos activos",
+                        "Ventas de hoy",
+                        "Stock bajo",
+                        "Pedidos pendientes"
+                    ],
+                    datasets: [{
+                        label: "Cantidad",
+                        data: [
+                            @Model.ProductosActivos,
+                            @Model.VentasHoyCantidad,
+                            @Model.ProductosStockBajoCantidad,
+                            @Model.PedidosPendientes
+                        ],
+                        backgroundColor: [
+                            colores.verde,
+                            colores.marino,
+                            colores.naranja,
+                            colores.mostaza
+                        ],
+                        borderColor: colores.marino,
+                        borderWidth: 1,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { precision: 0 }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+}

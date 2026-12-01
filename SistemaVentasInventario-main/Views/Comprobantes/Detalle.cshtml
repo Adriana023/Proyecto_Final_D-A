@@ -1,0 +1,78 @@
+@model SistemaVentasInventario.Models.Comprobante
+
+@{
+    ViewData["Title"] = "Documento interno";
+}
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-warning">@TempData["Mensaje"]</div>
+}
+
+<h2>@Model.Tipo</h2>
+
+<p>
+    <strong>Número:</strong> @Model.Numero<br />
+    <strong>Fecha:</strong> @Model.FechaEmision.ToString("dd/MM/yyyy HH:mm")<br />
+    <strong>Venta:</strong> @Model.Venta.NumeroVenta<br />
+    <strong>Cliente:</strong>
+    @Model.Venta.Cliente.Apellidos, @Model.Venta.Cliente.Nombres<br />
+    <strong>Documento del cliente:</strong>
+    @if (!string.IsNullOrWhiteSpace(Model.Venta?.Cliente?.NumeroDocumento))
+    {
+        @(string.IsNullOrWhiteSpace(Model.Venta.Cliente.TipoDocumento)
+            ? Model.Venta.Cliente.NumeroDocumento
+            : $"{Model.Venta.Cliente.TipoDocumento}: {Model.Venta.Cliente.NumeroDocumento}")
+    }
+    else
+    {
+        <span class="text-muted">Sin documento</span>
+    }
+</p>
+
+<div class="alert alert-warning">
+    Documento interno. No es un comprobante electrónico emitido por SUNAT.
+</div>
+
+<table class="table table-striped table-bordered">
+    <thead>
+        <tr>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Precio unitario</th>
+            <th>Subtotal</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var detalle in Model.Venta.Detalles)
+        {
+            <tr>
+                <td>@detalle.Producto.Codigo - @detalle.Producto.Nombre</td>
+                <td>@detalle.Cantidad</td>
+                <td>S/ @detalle.PrecioUnitario.ToString("N2")</td>
+                <td>S/ @detalle.Subtotal.ToString("N2")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<p class="text-end">
+    <strong>Subtotal:</strong> S/ @Model.Subtotal.ToString("N2")<br />
+    <strong>Descuento:</strong> S/ @Model.Descuento.ToString("N2")<br />
+    <strong>Total:</strong> S/ @Model.Total.ToString("N2")
+</p>
+
+@if (!string.IsNullOrWhiteSpace(Model.Observaciones))
+{
+    <p><strong>Observaciones:</strong> @Model.Observaciones</p>
+}
+
+<a asp-action="Imprimir"
+   asp-route-id="@Model.Id"
+   class="btn btn-primary">
+    Imprimir
+</a>
+
+<a asp-action="Index" class="btn btn-secondary">
+    Volver a documentos
+</a>

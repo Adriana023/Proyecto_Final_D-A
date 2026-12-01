@@ -1,0 +1,606 @@
+@model SistemaVentasInventario.ViewModels.PedidoVM
+
+@{
+    ViewData["Title"] = "Registrar pedido";
+
+    var clientes =
+        (IEnumerable<SistemaVentasInventario.Models.Cliente>)ViewBag.Clientes;
+
+    var productos =
+        (IEnumerable<SistemaVentasInventario.Models.Producto>)ViewBag.Productos;
+
+    var hoyDate = DateTime.Today;
+    var fechaMaximaDate = hoyDate.AddYears(1);
+
+    var hoyStr = hoyDate.ToString("yyyy-MM-dd");
+    var fechaMaxStr = fechaMaximaDate.ToString("yyyy-MM-dd");
+
+    var fechaEntregaInicial = (Model.FechaEntrega.HasValue &&
+                               Model.FechaEntrega.Value.Date >= hoyDate &&
+                               Model.FechaEntrega.Value.Date <= fechaMaximaDate)
+        ? Model.FechaEntrega.Value.ToString("yyyy-MM-dd")
+        : hoyStr;
+
+    var adelantoInicial = Model.Adelanto > 0
+        ? Model.Adelanto.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+        : "";
+}
+
+<h2>Registrar pedido</h2>
+
+<p>El pedido no descuenta stock hasta que se convierta en venta.</p>
+
+<div id="alertaErrorPedido" class="alert alert-danger d-none" role="alert">
+    <strong>Revisa los errores antes de guardar el pedido:</strong>
+    <ul id="listaErroresPedido" class="mb-0 mt-1 small"></ul>
+</div>
+
+<form id="formRegistrarPedido" asp-action="Crear" method="post" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="form-group mb-3">
+        <label asp-for="ClienteId"></label>
+        <select asp-for="ClienteId" class="form-select">
+            <option value="0" data-valido="false">Seleccione un cliente</option>
+            @foreach (var cliente in clientes)
+            {
+                var nombres = (cliente.Nombres ?? "").Trim();
+                var apellidos = (cliente.Apellidos ?? "").Trim();
+                var regexLetras = System.Text.RegularExpressions.Regex.IsMatch(nombres, @"^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+$") &&
+                                  System.Text.RegularExpressions.Regex.IsMatch(apellidos, @"^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+$");
+                var prohibido = nombres.Equals("arroz", StringComparison.OrdinalIgnoreCase) ||
+                                apellidos.Equals("arroz", StringComparison.OrdinalIgnoreCase);
+                var clienteValido = regexLetras && !prohibido;
+
+                var docTexto = !string.IsNullOrWhiteSpace(cliente.NumeroDocumento)
+                    ? (string.IsNullOrWhiteSpace(cliente.TipoDocumento)
+                        ? cliente.NumeroDocumento
+                        : $"{cliente.TipoDocumento}: {cliente.NumeroDocumento}")
+                    : "Sin documento";
+
+                <option value="@cliente.Id"
+                        data-valido="@(clienteValido ? "true" : "false")"
+                        data-nombres="@nombres"
+                        data-apellidos="@apellidos">
+                    @cliente.Apellidos, @cliente.Nombres - @docTexto
+                </option>
+            }
+        </select>
+        <span id="errorClienteVivo" asp-validation-for="ClienteId" class="text-danger d-block"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="FechaEntrega"></label>
+        <input asp-for="FechaEntrega"
+               type="date"
+               value="@fechaEntregaInicial"
+               min="@hoyStr"
+               max="@fechaMaxStr"
+               class="form-control" />
+        <div class="form-text">
+            Inicia hoy (@hoyDate.ToString("dd/MM/yyyy")). Solo fechas entre @hoyDate.ToString("dd/MM/yyyy") y @fechaMaximaDate.ToString("dd/MM/yyyy") (sin años lejanos).
+        </div>
+        <span id="errorFechaEntregaVivo" asp-validation-for="FechaEntrega" class="text-danger d-block"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Adelanto"></label>
+        <input asp-for="Adelanto"
+               type="number"
+               min="0.01"
+               step="0.01"
+               value="@adelantoInicial"
+               placeholder="Ej. 10.00"
+               class="form-control" />
+        <div class="form-text">El adelanto debe ser mayor a 0.00 (no se permite 0 ni valores negativos).</div>
+        <span id="errorAdelantoVivo" asp-validation-for="Adelanto" class="text-danger d-block"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Observaciones"></label>
+        <textarea asp-for="Observaciones" class="form-control"></textarea>
+        <span asp-validation-for="Observaciones" class="text-danger"></span>
+    </div>
+
+    <h3>Productos solicitados</h3>
+
+    <div id="detalles">
+        @for (int i = 0; i < Model.Detalles.Count; i++)
+        {
+            var prodSeleccionado = productos.FirstOrDefault(p => p.Id == Model.Detalles[i].ProductoId);
+            var stockInicial = prodSeleccionado?.StockActual ?? 0;
+            var cantidadInicial = Model.Detalles[i].Cantidad > 0 ? Model.Detalles[i].Cantidad : 1;
+
+            <div class="detalle-pedido row mb-3 align-items-start border rounded p-3 bg-light">
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold">Producto</label>
+                    <select name="Detalles[@i].ProductoId" class="form-select producto-select">
+                        <option value="0" data-stock="0">Seleccione un producto</option>
+                        @foreach (var producto in productos)
+                        {
+                            <option value="@producto.Id"
+                                    data-stock="@producto.StockActual"
+                                    selected="@(Model.Detalles[i].ProductoId == producto.Id)">
+                                @producto.Codigo - @producto.Nombre - S/ @producto.PrecioVenta.ToString("N2")
+                            </option>
+                        }
+                    </select>
+                    <span class="text-danger small d-block error-producto"></span>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Stock disponible</label>
+                    <input type="text"
+                           class="form-control bg-white fw-bold stock-cuadro"
+                           value="@(prodSeleccionado != null ? stockInicial.ToString() : "-")"
+                           readonly
+                           tabindex="-1" />
+                    <div class="form-text small">En almacén</div>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Cantidad</label>
+                    <input name="Detalles[@i].Cantidad"
+                           type="number"
+                           min="1"
+                           max="@(stockInicial > 0 ? stockInicial.ToString() : "")"
+                           step="1"
+                           value="@cantidadInicial"
+                           class="form-control cantidad-input" />
+                    <div class="form-text small">Entero mayor a 0 y no mayor al stock.</div>
+                    <span class="text-danger small d-block error-cantidad"></span>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold d-block">Acción</label>
+                    <button type="button"
+                            class="btn btn-danger quitar-detalle">
+                        Quitar
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <template id="plantilla-detalle">
+        <div class="detalle-pedido row mb-3 align-items-start border rounded p-3 bg-light">
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Producto</label>
+                <select name="Detalles[__indice__].ProductoId"
+                        class="form-select producto-select">
+                    <option value="0" data-stock="0">Seleccione un producto</option>
+                    @foreach (var producto in productos)
+                    {
+                        <option value="@producto.Id"
+                                data-stock="@producto.StockActual">
+                            @producto.Codigo - @producto.Nombre - S/ @producto.PrecioVenta.ToString("N2")
+                        </option>
+                    }
+                </select>
+                <span class="text-danger small d-block error-producto"></span>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-semibold">Stock disponible</label>
+                <input type="text"
+                       class="form-control bg-white fw-bold stock-cuadro"
+                       value="-"
+                       readonly
+                       tabindex="-1" />
+                <div class="form-text small">En almacén</div>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Cantidad</label>
+                <input name="Detalles[__indice__].Cantidad"
+                       type="number"
+                       min="1"
+                       step="1"
+                       value="1"
+                       class="form-control cantidad-input" />
+                <div class="form-text small">Entero mayor a 0 y no mayor al stock.</div>
+                <span class="text-danger small d-block error-cantidad"></span>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label fw-semibold d-block">Acción</label>
+                <button type="button"
+                        class="btn btn-danger quitar-detalle">
+                    Quitar
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <button type="button" id="agregar-detalle" class="btn btn-secondary">
+        Agregar otro producto
+    </button>
+
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">Guardar pedido</button>
+        <a asp-action="Index" class="btn btn-secondary">Volver</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        if (window.jQuery && $.validator) {
+            $.extend($.validator.messages, {
+                required: "Este campo es obligatorio.",
+                number: "Ingresa un número válido.",
+                digits: "Ingresa solo números enteros.",
+                min: $.validator.format("El valor debe ser mayor o igual a {0}."),
+                max: $.validator.format("El valor debe ser menor o igual a {0}."),
+                step: "Ingresa un valor válido según el incremento permitido."
+            });
+        }
+
+        (function () {
+            var form = document.getElementById("formRegistrarPedido");
+            var contenedor = document.getElementById("detalles");
+            var plantilla = document.getElementById("plantilla-detalle");
+
+            var clienteSelect = document.getElementById("ClienteId");
+            var errorClienteVivo = document.getElementById("errorClienteVivo");
+
+            var fechaEntregaInput = document.getElementById("FechaEntrega");
+            var errorFechaVivo = document.getElementById("errorFechaEntregaVivo");
+
+            var adelantoInput = document.getElementById("Adelanto");
+            var errorAdelantoVivo = document.getElementById("errorAdelantoVivo");
+
+            var alertaError = document.getElementById("alertaErrorPedido");
+            var listaErrores = document.getElementById("listaErroresPedido");
+
+            var regexSoloLetras = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+$/;
+            var prohibidas = ["arroz"];
+
+            var ahora = new Date();
+            var hoyDate = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+            var maxDate = new Date(hoyDate.getFullYear() + 1, hoyDate.getMonth(), hoyDate.getDate());
+            var anioMaxPermitido = hoyDate.getFullYear() + 1;
+
+            function limpiarSpanJQuery(input) {
+                if (!input || !input.name || !window.jQuery) return;
+                var msgVal = form.querySelector('[data-valmsg-for="' + input.name + '"]');
+                if (msgVal) {
+                    msgVal.textContent = "";
+                    msgVal.classList.remove("field-validation-error");
+                    msgVal.classList.add("field-validation-valid");
+                }
+            }
+
+            function obtenerStockFila(fila) {
+                var select = fila.querySelector(".producto-select");
+                if (!select) return { seleccionado: false, stock: 0 };
+                var prodId = parseInt(select.value || "0", 10);
+                if (!prodId || prodId <= 0) {
+                    return { seleccionado: false, stock: 0 };
+                }
+                var opcion = select.options[select.selectedIndex];
+                var stock = parseInt(opcion?.getAttribute("data-stock") || "0", 10);
+                if (isNaN(stock) || stock < 0) stock = 0;
+                return { seleccionado: true, stock: stock };
+            }
+
+            function actualizarCuadroStockFila(fila) {
+                var select = fila.querySelector(".producto-select");
+                var cuadroStock = fila.querySelector(".stock-cuadro");
+                var cantidadInput = fila.querySelector(".cantidad-input");
+                var info = obtenerStockFila(fila);
+
+                if (cuadroStock) {
+                    cuadroStock.value = info.seleccionado ? String(info.stock) : "-";
+                    cuadroStock.classList.toggle("text-danger", info.seleccionado && info.stock <= 0);
+                    cuadroStock.classList.toggle("text-success", info.seleccionado && info.stock > 0);
+                }
+
+                if (cantidadInput) {
+                    if (info.seleccionado && info.stock > 0) {
+                        cantidadInput.setAttribute("max", String(info.stock));
+                    } else {
+                        cantidadInput.removeAttribute("max");
+                    }
+                }
+            }
+
+            function validarFilaDetalle(fila, mostrarRequeridoProducto) {
+                var erroresFila = [];
+                var select = fila.querySelector(".producto-select");
+                var cantidadInput = fila.querySelector(".cantidad-input");
+                var spanProd = fila.querySelector(".error-producto");
+                var spanCant = fila.querySelector(".error-cantidad");
+
+                actualizarCuadroStockFila(fila);
+
+                var info = obtenerStockFila(fila);
+                var msgProd = "";
+                var msgCant = "";
+
+                if (!info.seleccionado) {
+                    if (mostrarRequeridoProducto) {
+                        msgProd = "Selecciona un producto.";
+                    }
+                } else if (info.stock <= 0) {
+                    msgProd = "El producto seleccionado no tiene stock disponible (Stock: 0).";
+                }
+
+                var rawCant = (cantidadInput?.value ?? "").trim();
+                var tieneDecimalOSigno = /[.,eE\-+]/.test(rawCant);
+                var cantNum = Number(rawCant);
+                var esEnteroValido = !tieneDecimalOSigno && rawCant !== "" && Number.isInteger(cantNum);
+
+                if (rawCant === "" || tieneDecimalOSigno || !esEnteroValido) {
+                    msgCant = "La cantidad debe ser un número entero válido (no se aceptan decimales ni caracteres especiales).";
+                } else if (cantNum < 0) {
+                    msgCant = "La cantidad no puede ser menor a 0.";
+                } else if (cantNum === 0) {
+                    msgCant = "La cantidad debe ser mayor a 0 (no se permite 0).";
+                } else if (info.seleccionado && cantNum > info.stock) {
+                    msgCant = "La cantidad (" + cantNum + ") no puede ser mayor que el stock disponible (" + info.stock + ").";
+                }
+
+                if (select) {
+                    select.classList.toggle("is-invalid", Boolean(msgProd));
+                }
+                if (spanProd) {
+                    spanProd.textContent = msgProd;
+                }
+
+                if (cantidadInput) {
+                    cantidadInput.classList.toggle("is-invalid", Boolean(msgCant));
+                    limpiarSpanJQuery(cantidadInput);
+                }
+                if (spanCant) {
+                    spanCant.textContent = msgCant;
+                }
+
+                if (msgProd) erroresFila.push(msgProd);
+                if (msgCant) erroresFila.push(msgCant);
+                return erroresFila;
+            }
+
+            function validarCliente() {
+                if (!clienteSelect) return "";
+                var clienteId = parseInt(clienteSelect.value || "0", 10);
+                var opcion = clienteSelect.options[clienteSelect.selectedIndex];
+                limpiarSpanJQuery(clienteSelect);
+
+                if (!clienteId || clienteId <= 0) {
+                    var msgSinCliente = "Debes seleccionar un cliente válido de la lista.";
+                    clienteSelect.classList.add("is-invalid");
+                    if (errorClienteVivo) errorClienteVivo.textContent = msgSinCliente;
+                    return msgSinCliente;
+                }
+
+                var nombres = (opcion?.getAttribute("data-nombres") || "").trim();
+                var apellidos = (opcion?.getAttribute("data-apellidos") || "").trim();
+                var validoAttr = opcion?.getAttribute("data-valido") === "true";
+
+                var nombreOk = nombres.length >= 2 && regexSoloLetras.test(nombres) && !prohibidas.includes(nombres.toLowerCase());
+                var apellidoOk = apellidos.length >= 2 && regexSoloLetras.test(apellidos) && !prohibidas.includes(apellidos.toLowerCase());
+
+                if (!validoAttr || !nombreOk || !apellidoOk) {
+                    var msgInvalido = "El cliente no es válido: el nombre contiene caracteres no permitidos o no es válido.";
+                    clienteSelect.classList.add("is-invalid");
+                    if (errorClienteVivo) errorClienteVivo.textContent = msgInvalido;
+                    return msgInvalido;
+                }
+
+                clienteSelect.classList.remove("is-invalid");
+                if (errorClienteVivo) errorClienteVivo.textContent = "";
+                return "";
+            }
+
+            function validarAdelanto() {
+                if (!adelantoInput) return "";
+                var raw = (adelantoInput.value || "").trim();
+                var monto = parseFloat(raw);
+                limpiarSpanJQuery(adelantoInput);
+
+                if (raw === "" || isNaN(monto)) {
+                    var msgVacio = "Ingresa un monto mayor a 0.00 (no se permite vacío ni cero).";
+                    adelantoInput.classList.add("is-invalid");
+                    if (errorAdelantoVivo) errorAdelantoVivo.textContent = msgVacio;
+                    return msgVacio;
+                }
+
+                if (monto <= 0) {
+                    var msgCero = "No se permite poner 0 ni valores negativos; el adelanto debe ser mayor a 0.00.";
+                    adelantoInput.classList.add("is-invalid");
+                    if (errorAdelantoVivo) errorAdelantoVivo.textContent = msgCero;
+                    return msgCero;
+                }
+
+                adelantoInput.classList.remove("is-invalid");
+                if (errorAdelantoVivo) errorAdelantoVivo.textContent = "";
+                return "";
+            }
+
+            function validarFechaEntrega() {
+                if (!fechaEntregaInput) return "";
+                var raw = (fechaEntregaInput.value || "").trim();
+                limpiarSpanJQuery(fechaEntregaInput);
+
+                if (!raw) {
+                    var msgVacio = "Selecciona una fecha de entrega válida a partir de hoy.";
+                    fechaEntregaInput.classList.add("is-invalid");
+                    if (errorFechaVivo) errorFechaVivo.textContent = msgVacio;
+                    return msgVacio;
+                }
+
+                var partes = raw.split("-");
+                var anio = parseInt(partes[0], 10);
+                var mes = parseInt(partes[1], 10);
+                var dia = parseInt(partes[2], 10);
+
+                if (isNaN(anio) || partes[0].length > 4 || anio < hoyDate.getFullYear() || anio > anioMaxPermitido) {
+                    var msgAnio = "El año (" + partes[0] + ") no es válido o es demasiado lejano. Debe estar entre " + hoyDate.getFullYear() + " y " + anioMaxPermitido + ".";
+                    fechaEntregaInput.classList.add("is-invalid");
+                    if (errorFechaVivo) errorFechaVivo.textContent = msgAnio;
+                    return msgAnio;
+                }
+
+                var fechaSel = new Date(anio, mes - 1, dia);
+                if (isNaN(fechaSel.getTime())) {
+                    var msgInvalida = "La fecha de entrega ingresada no existe.";
+                    fechaEntregaInput.classList.add("is-invalid");
+                    if (errorFechaVivo) errorFechaVivo.textContent = msgInvalida;
+                    return msgInvalida;
+                }
+
+                if (fechaSel < hoyDate) {
+                    var msgPasada = "La fecha de entrega no puede ser anterior a la fecha actual (" + hoyDate.toLocaleDateString("es-PE") + ").";
+                    fechaEntregaInput.classList.add("is-invalid");
+                    if (errorFechaVivo) errorFechaVivo.textContent = msgPasada;
+                    return msgPasada;
+                }
+
+                if (fechaSel > maxDate) {
+                    var msgFutura = "La fecha de entrega supera el plazo máximo permitido (" + maxDate.toLocaleDateString("es-PE") + ").";
+                    fechaEntregaInput.classList.add("is-invalid");
+                    if (errorFechaVivo) errorFechaVivo.textContent = msgFutura;
+                    return msgFutura;
+                }
+
+                fechaEntregaInput.classList.remove("is-invalid");
+                if (errorFechaVivo) errorFechaVivo.textContent = "";
+                return "";
+            }
+
+            function reordenarDetalles() {
+                var filas = contenedor.querySelectorAll(".detalle-pedido");
+
+                for (var i = 0; i < filas.length; i++) {
+                    var campos = filas[i].querySelectorAll("[name]");
+
+                    for (var j = 0; j < campos.length; j++) {
+                        campos[j].name = campos[j].name.replace(
+                            /Detalles\[\d+\]/,
+                            "Detalles[" + i + "]"
+                        );
+                    }
+                }
+            }
+
+            function enlazarEventosFila(fila) {
+                var select = fila.querySelector(".producto-select");
+                var cantInput = fila.querySelector(".cantidad-input");
+
+                actualizarCuadroStockFila(fila);
+
+                select?.addEventListener("change", function () {
+                    validarFilaDetalle(fila, false);
+                });
+
+                cantInput?.addEventListener("keydown", function (e) {
+                    if ([".", ",", "e", "E", "-", "+"].includes(e.key)) {
+                        e.preventDefault();
+                        var spanCant = fila.querySelector(".error-cantidad");
+                        cantInput.classList.add("is-invalid");
+                        limpiarSpanJQuery(cantInput);
+                        if (spanCant) {
+                            spanCant.textContent = "Solo se permiten números enteros (no decimales ni signos).";
+                        }
+                    }
+                });
+
+                cantInput?.addEventListener("input", function () {
+                    if (/[.,eE\-+]/.test(this.value)) {
+                        this.value = this.value.replace(/[.,eE\-+]/g, "");
+                    }
+                    validarFilaDetalle(fila, false);
+                });
+
+                cantInput?.addEventListener("blur", function () {
+                    validarFilaDetalle(fila, false);
+                });
+            }
+
+            contenedor.querySelectorAll(".detalle-pedido").forEach(enlazarEventosFila);
+
+            clienteSelect?.addEventListener("change", validarCliente);
+            adelantoInput?.addEventListener("input", validarAdelanto);
+            adelantoInput?.addEventListener("change", validarAdelanto);
+            adelantoInput?.addEventListener("blur", validarAdelanto);
+            fechaEntregaInput?.addEventListener("change", validarFechaEntrega);
+            fechaEntregaInput?.addEventListener("input", validarFechaEntrega);
+            fechaEntregaInput?.addEventListener("blur", validarFechaEntrega);
+
+            document.getElementById("agregar-detalle").addEventListener("click", function () {
+                var indice = contenedor.querySelectorAll(".detalle-pedido").length;
+                var html = plantilla.innerHTML.replace(/__indice__/g, indice);
+
+                contenedor.insertAdjacentHTML("beforeend", html);
+                var filasActuales = contenedor.querySelectorAll(".detalle-pedido");
+                enlazarEventosFila(filasActuales[filasActuales.length - 1]);
+            });
+
+            contenedor.addEventListener("click", function (evento) {
+                if (evento.target.classList.contains("quitar-detalle")) {
+                    var filas = contenedor.querySelectorAll(".detalle-pedido");
+
+                    if (filas.length > 1) {
+                        evento.target.closest(".detalle-pedido").remove();
+                        reordenarDetalles();
+                    }
+                }
+            });
+
+            form.addEventListener("submit", function (evento) {
+                reordenarDetalles();
+                var errores = [];
+
+                var errCliente = validarCliente();
+                if (errCliente) {
+                    errores.push(errCliente);
+                }
+
+                var errFecha = validarFechaEntrega();
+                if (errFecha) {
+                    errores.push(errFecha);
+                }
+
+                var errAdelanto = validarAdelanto();
+                if (errAdelanto) {
+                    errores.push(errAdelanto);
+                }
+
+                var filas = contenedor.querySelectorAll(".detalle-pedido");
+                var tieneProductoValido = false;
+
+                filas.forEach(function (fila) {
+                    var info = obtenerStockFila(fila);
+                    if (info.seleccionado) {
+                        tieneProductoValido = true;
+                    }
+                    var erroresFila = validarFilaDetalle(fila, filas.length === 1);
+                    erroresFila.forEach(function (err) {
+                        if (!errores.includes(err)) {
+                            errores.push(err);
+                        }
+                    });
+                });
+
+                if (!tieneProductoValido && !errores.includes("Selecciona un producto.")) {
+                    errores.push("Selecciona al menos un producto.");
+                }
+
+                if (errores.length > 0) {
+                    evento.preventDefault();
+                    listaErrores.innerHTML = errores.map(function (err) {
+                        return "<li>" + err + "</li>";
+                    }).join("");
+                    alertaError.classList.remove("d-none");
+                    alertaError.scrollIntoView({ behavior: "smooth", block: "center" });
+                } else {
+                    alertaError.classList.add("d-none");
+                    listaErrores.innerHTML = "";
+                }
+            });
+        })();
+    </script>
+}

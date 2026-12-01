@@ -1,0 +1,77 @@
+@model IEnumerable<SistemaVentasInventario.Models.Cliente>
+
+@{
+    ViewData["Title"] = "Clientes";
+}
+
+<h2>Lista de clientes</h2>
+
+<p>
+    <a asp-action="Crear" class="btn btn-primary">Registrar cliente</a>
+</p>
+
+<table class="table table-striped table-bordered">
+    <thead>
+        <tr>
+            <th>Apellidos</th>
+            <th>Nombres</th>
+            <th>Documento</th>
+            <th>Teléfono</th>
+            <th>Correo</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var cliente in Model)
+        {
+            <tr>
+                <td>@cliente.Apellidos</td>
+                <td>@cliente.Nombres</td>
+                <td>
+                    @if (!string.IsNullOrWhiteSpace(cliente.NumeroDocumento))
+                    {
+                        @(string.IsNullOrWhiteSpace(cliente.TipoDocumento)
+                            ? cliente.NumeroDocumento
+                            : $"{cliente.TipoDocumento}: {cliente.NumeroDocumento}")
+                    }
+                    else
+                    {
+                        <span class="text-muted">Sin documento</span>
+                    }
+                </td>
+                <td>@cliente.Telefono</td>
+                <td>@cliente.Correo</td>
+                <td>@(cliente.Activo ? "Activo" : "Inactivo")</td>
+                <td>
+                    <a asp-action="Editar"
+                       asp-route-id="@cliente.Id"
+                       class="btn btn-warning btn-sm">
+                        Editar
+                    </a>
+
+                    @if (User.IsInRole("Administrador"))
+                    {
+                        <form asp-action="CambiarEstado"
+                              asp-route-id="@cliente.Id"
+                              method="post"
+                              class="d-inline">
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit" class="btn btn-secondary btn-sm">
+                                @(cliente.Activo ? "Desactivar" : "Activar")
+                            </button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+
+        @if (!Model.Any())
+        {
+            <tr>
+                <td colspan="7">No hay clientes registrados.</td>
+            </tr>
+        }
+    </tbody>
+</table>

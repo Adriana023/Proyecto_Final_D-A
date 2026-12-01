@@ -1,0 +1,83 @@
+@model IEnumerable<SistemaVentasInventario.Models.Usuario>
+
+@{
+    ViewData["Title"] = "Usuarios";
+}
+
+<div class="cycr-panel">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h2 class="cycr-titulo h3 mb-0">Usuarios del sistema</h2>
+            <div class="cycr-subtitulo">Administración de cuentas, roles y estados de acceso</div>
+        </div>
+
+        <a asp-controller="Usuarios"
+           asp-action="Crear"
+           class="btn btn-cycr-primario px-3">
+            Crear usuario
+        </a>
+    </div>
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">@TempData["Mensaje"]</div>
+    }
+
+    <div class="cycr-tabla-wrap">
+        <table class="table cycr-tabla">
+            <thead>
+                <tr>
+                    <th>Apellidos</th>
+                    <th>Nombres</th>
+                    <th>Usuario</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var usuario in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@usuario.Apellidos</td>
+                        <td>@usuario.Nombres</td>
+                        <td>@usuario.NombreUsuario</td>
+                        <td>@usuario.Correo</td>
+                        <td>
+                            <span class="badge-cycr-naranja">@(usuario.Rol?.Nombre ?? "Sin rol")</span>
+                        </td>
+                        <td>
+                            @if (usuario.Activo)
+                            {
+                                <span class="badge-cycr-activo">Activo</span>
+                            }
+                            else
+                            {
+                                <span class="badge-cycr-alerta">Inactivo</span>
+                            }
+                        </td>
+                        <td>
+                            <a asp-controller="Usuarios"
+                               asp-action="Editar"
+                               asp-route-id="@usuario.Id"
+                               class="btn btn-cycr-mostaza btn-sm px-3">
+                                Editar
+                            </a>
+                        </td>
+                    </tr>
+                }
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="cycr-vacio">
+                            <span class="badge-cycr-alerta me-2">Sin registros</span>
+                            No hay usuarios registrados.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

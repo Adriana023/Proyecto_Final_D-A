@@ -1,0 +1,52 @@
+@model SistemaVentasInventario.Models.Producto
+
+@{
+    ViewData["Title"] = "Historial de inventario";
+}
+
+<h2>Historial de inventario</h2>
+
+<p>
+    Producto: <strong>@Model.Codigo - @Model.Nombre</strong><br />
+    Stock actual: <strong>@Model.StockActual</strong>
+</p>
+
+<p>
+    <a asp-action="Index" class="btn btn-secondary">Volver a productos</a>
+</p>
+
+<table class="table table-striped table-bordered">
+    <thead>
+        <tr>
+            <th>Fecha</th>
+            <th>Movimiento</th>
+            <th>Cantidad</th>
+            <th>Stock anterior</th>
+            <th>Stock nuevo</th>
+            <th>Motivo</th>
+            <th>Usuario</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var movimiento in Model.MovimientosInventario
+            .OrderByDescending(m => m.Fecha))
+        {
+            <tr>
+                <td>@movimiento.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@movimiento.TipoMovimiento</td>
+                <td>@movimiento.Cantidad</td>
+                <td>@movimiento.StockAnterior</td>
+                <td>@movimiento.StockNuevo</td>
+                <td>@movimiento.Motivo</td>
+                <td>@movimiento.Usuario.NombreUsuario</td>
+            </tr>
+        }
+
+        @if (!Model.MovimientosInventario.Any())
+        {
+            <tr>
+                <td colspan="7">Este producto todavía no tiene movimientos.</td>
+            </tr>
+        }
+    </tbody>
+</table>

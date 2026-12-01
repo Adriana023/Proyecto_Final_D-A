@@ -1,0 +1,325 @@
+@model SistemaVentasInventario.Models.Cliente
+
+@{
+    ViewData["Title"] = "Registrar cliente";
+}
+
+<h2>Registrar cliente</h2>
+
+<div id="alertaErrorCliente" class="alert alert-danger d-none" role="alert">
+    <strong>Revisa los datos del cliente antes de guardar:</strong>
+    <ul id="listaErroresCliente" class="mb-0 mt-1 small"></ul>
+</div>
+
+<form id="formRegistrarCliente" asp-action="Crear" method="post" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Nombres"></label>
+        <input asp-for="Nombres"
+               class="form-control"
+               maxlength="30"
+               autocomplete="off"
+               data-etiqueta="Nombres" />
+        <div class="form-text">Solo letras (sin espacios, puntos, comas, números ni símbolos).</div>
+        <span id="errorNombresVivo" asp-validation-for="Nombres" class="text-danger d-block"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Apellidos"></label>
+        <input asp-for="Apellidos"
+               class="form-control"
+               maxlength="30"
+               autocomplete="off"
+               data-etiqueta="Apellidos" />
+        <div class="form-text">Solo letras (sin espacios, puntos, comas, números ni símbolos).</div>
+        <span id="errorApellidosVivo" asp-validation-for="Apellidos" class="text-danger d-block"></span>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <label asp-for="TipoDocumento" class="form-label">Tipo de documento</label>
+            <select asp-for="TipoDocumento" id="TipoDocumento" class="form-select">
+                <option value="DNI">DNI</option>
+                <option value="CE">Carné de extranjería</option>
+                <option value="RUC">RUC</option>
+            </select>
+            <span id="errorTipoDocumentoVivo" asp-validation-for="TipoDocumento" class="text-danger small d-block"></span>
+        </div>
+
+        <div class="col-md-8">
+            <label asp-for="NumeroDocumento" class="form-label">Número de documento</label>
+            <input asp-for="NumeroDocumento"
+                   id="NumeroDocumento"
+                   class="form-control"
+                   autocomplete="off"
+                   inputmode="numeric"
+                   maxlength="8"
+                   placeholder="Ej. 12345678" />
+            <div id="ayudaDocumento" class="form-text">DNI: 8 dígitos numéricos, sin espacios.</div>
+            <span id="errorNumeroDocumentoVivo" asp-validation-for="NumeroDocumento" class="text-danger small d-block"></span>
+        </div>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Telefono"></label>
+        <input asp-for="Telefono" class="form-control" maxlength="9" />
+        <span asp-validation-for="Telefono" class="text-danger"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Correo"></label>
+        <input asp-for="Correo" class="form-control" type="email" maxlength="150" />
+        <span asp-validation-for="Correo" class="text-danger"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Direccion"></label>
+        <input asp-for="Direccion" class="form-control" maxlength="150" />
+        <span asp-validation-for="Direccion" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Registrar</button>
+    <a asp-action="Index" class="btn btn-secondary">Volver</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const form = document.getElementById("formRegistrarCliente");
+            if (!form) return;
+
+            const alerta = document.getElementById("alertaErrorCliente");
+            const lista = document.getElementById("listaErroresCliente");
+
+            const palabrasProhibidas = ["arroz"];
+            const regexSoloLetrasTest = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+$/;
+            const regexLimpiar = /[^A-Za-zÁÉÍÓÚÜáéíóúüÑñ]/g;
+
+            const soloCeros = /^0+$/;
+            const repetidos = /^(.)\1+$/;
+
+            const configCampos = [
+                {
+                    el: document.getElementById("Nombres"),
+                    span: document.getElementById("errorNombresVivo"),
+                    etiqueta: "Nombres"
+                },
+                {
+                    el: document.getElementById("Apellidos"),
+                    span: document.getElementById("errorApellidosVivo"),
+                    etiqueta: "Apellidos"
+                }
+            ].filter(item => item.el !== null);
+
+            const tipoSelect = document.getElementById("TipoDocumento");
+            const docInput = document.getElementById("NumeroDocumento");
+            const ayudaDoc = document.getElementById("ayudaDocumento");
+            const spanTipoDoc = document.getElementById("errorTipoDocumentoVivo");
+            const spanNumDoc = document.getElementById("errorNumeroDocumentoVivo");
+
+            function validarCampoTexto(campo, etiqueta) {
+                const raw = campo.value ?? "";
+                const limpio = raw.trim();
+
+                if (!limpio) {
+                    return `${etiqueta}: este campo es obligatorio.`;
+                }
+                if (limpio.length < 2 || limpio.length > 30) {
+                    return `${etiqueta}: debe tener entre 2 y 30 letras.`;
+                }
+                if (/\s/.test(raw) || /[.,\-+*/0-9]/.test(raw) || !regexSoloLetrasTest.test(limpio)) {
+                    return `${etiqueta}: solo se permiten letras, sin espacios, puntos, comas, números ni símbolos.`;
+                }
+                if (palabrasProhibidas.includes(limpio.toLowerCase())) {
+                    return `${etiqueta}: el término "${limpio}" no está permitido.`;
+                }
+                return "";
+            }
+
+            function aplicarEstadoVisual(el, span, mensaje) {
+                if (!el) return;
+                el.classList.toggle("is-invalid", Boolean(mensaje));
+                if (span) {
+                    span.textContent = mensaje || "";
+                }
+            }
+
+            function configurarPorTipo() {
+                if (!tipoSelect || !docInput) return;
+                const tipo = (tipoSelect.value || "").toUpperCase();
+
+                if (tipo === "DNI") {
+                    docInput.maxLength = 8;
+                    docInput.inputMode = "numeric";
+                    docInput.placeholder = "Ej. 12345678";
+                    if (ayudaDoc) ayudaDoc.textContent = "DNI: 8 dígitos numéricos, sin espacios.";
+                } else if (tipo === "CE") {
+                    docInput.maxLength = 12;
+                    docInput.inputMode = "text";
+                    docInput.placeholder = "Ej. 001234567";
+                    if (ayudaDoc) ayudaDoc.textContent = "Carné de extranjería: 9 a 12 caracteres alfanuméricos.";
+                } else if (tipo === "RUC") {
+                    docInput.maxLength = 11;
+                    docInput.inputMode = "numeric";
+                    docInput.placeholder = "Ej. 20123456789";
+                    if (ayudaDoc) ayudaDoc.textContent = "RUC: 11 dígitos numéricos (inicia con 10, 15, 17 o 20).";
+                } else {
+                    docInput.maxLength = 12;
+                    docInput.placeholder = "Selecciona un tipo de documento";
+                    if (ayudaDoc) ayudaDoc.textContent = "Selecciona el tipo de documento para aplicar la regla.";
+                }
+            }
+
+            function validarDocumento(mostrarVacio) {
+                if (!tipoSelect || !docInput) return [];
+                const erroresDoc = [];
+                const tipo = (tipoSelect.value || "").toUpperCase();
+                let msgTipo = "";
+                let msgDoc = "";
+
+                if (!tipo || !["DNI", "CE", "RUC"].includes(tipo)) {
+                    msgTipo = "Tipo de documento: selecciona DNI, Carné de extranjería o RUC.";
+                }
+
+                let valor = (docInput.value || "").replace(/\s+/g, "").toUpperCase();
+                if (tipo === "DNI" || tipo === "RUC") {
+                    valor = valor.replace(/\D/g, "");
+                } else if (tipo === "CE") {
+                    valor = valor.replace(/[^A-Z0-9]/g, "");
+                }
+
+                if (docInput.value !== valor) {
+                    docInput.value = valor;
+                }
+
+                if (!valor) {
+                    if (mostrarVacio) {
+                        msgDoc = "Número de documento: ingresa el número de documento.";
+                    }
+                } else if (soloCeros.test(valor) || repetidos.test(valor)) {
+                    msgDoc = "Número de documento: no puede estar formado por ceros ni caracteres repetidos.";
+                } else if (tipo === "DNI") {
+                    if (!/^\d{8}$/.test(valor)) {
+                        msgDoc = "Número de documento: el DNI debe tener exactamente 8 dígitos numéricos.";
+                    }
+                } else if (tipo === "CE") {
+                    if (!/^[A-Z0-9]{9,12}$/.test(valor)) {
+                        msgDoc = "Número de documento: el Carné de extranjería debe tener entre 9 y 12 caracteres alfanuméricos.";
+                    }
+                } else if (tipo === "RUC") {
+                    if (!/^(10|15|17|20)\d{9}$/.test(valor)) {
+                        msgDoc = "Número de documento: el RUC debe tener 11 dígitos numéricos y empezar con 10, 15, 17 o 20.";
+                    }
+                }
+
+                aplicarEstadoVisual(tipoSelect, spanTipoDoc, msgTipo);
+                aplicarEstadoVisual(docInput, spanNumDoc, msgDoc);
+
+                if (msgTipo) erroresDoc.push(msgTipo);
+                if (msgDoc) erroresDoc.push(msgDoc);
+                return erroresDoc;
+            }
+
+            configCampos.forEach(function (item) {
+                item.el.addEventListener("keydown", function (e) {
+                    if (e.key.length === 1 && !regexSoloLetrasTest.test(e.key)) {
+                        e.preventDefault();
+                        aplicarEstadoVisual(
+                            item.el,
+                            item.span,
+                            `${item.etiqueta}: no se permiten espacios, puntos, comas, números ni símbolos.`
+                        );
+                    }
+                });
+
+                item.el.addEventListener("input", function () {
+                    const actual = this.value;
+                    const filtrado = actual.replace(regexLimpiar, "");
+                    if (actual !== filtrado) {
+                        this.value = filtrado;
+                        aplicarEstadoVisual(
+                            item.el,
+                            item.span,
+                            `${item.etiqueta}: se eliminaron caracteres no permitidos (espacios, puntos, comas, números o símbolos).`
+                        );
+                    } else {
+                        const msg = validarCampoTexto(this, item.etiqueta);
+                        aplicarEstadoVisual(item.el, item.span, msg);
+                    }
+                });
+
+                item.el.addEventListener("blur", function () {
+                    const msg = validarCampoTexto(this, item.etiqueta);
+                    aplicarEstadoVisual(item.el, item.span, msg);
+                });
+            });
+
+            tipoSelect?.addEventListener("change", function () {
+                configurarPorTipo();
+                if (docInput) {
+                    docInput.value = "";
+                }
+                validarDocumento(false);
+            });
+
+            docInput?.addEventListener("keydown", function (e) {
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                if (e.key === " " || e.code === "Space") {
+                    e.preventDefault();
+                    return;
+                }
+                const tipo = (tipoSelect?.value || "").toUpperCase();
+                if (e.key.length === 1) {
+                    if ((tipo === "DNI" || tipo === "RUC") && !/^\d$/.test(e.key)) {
+                        e.preventDefault();
+                    } else if (tipo === "CE" && !/^[A-Za-z0-9]$/.test(e.key)) {
+                        e.preventDefault();
+                    }
+                }
+            });
+
+            docInput?.addEventListener("input", function () {
+                validarDocumento(false);
+            });
+
+            docInput?.addEventListener("blur", function () {
+                validarDocumento(true);
+            });
+
+            configurarPorTipo();
+            if (docInput && docInput.value.trim() !== "") {
+                validarDocumento(true);
+            }
+
+            form.addEventListener("submit", function (e) {
+                const errores = [];
+
+                configCampos.forEach(function (item) {
+                    item.el.value = (item.el.value ?? "").replace(regexLimpiar, "").slice(0, 30);
+                    const msg = validarCampoTexto(item.el, item.etiqueta);
+                    aplicarEstadoVisual(item.el, item.span, msg);
+                    if (msg) {
+                        errores.push(msg);
+                    }
+                });
+
+                const erroresDoc = validarDocumento(true);
+                errores.push(...erroresDoc);
+
+                if (errores.length > 0) {
+                    e.preventDefault();
+                    lista.innerHTML = errores.map(err => `<li>${err}</li>`).join("");
+                    alerta.classList.remove("d-none");
+                    alerta.scrollIntoView({ behavior: "smooth", block: "center" });
+                } else {
+                    alerta.classList.add("d-none");
+                    lista.innerHTML = "";
+                }
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,440 @@
+@model SistemaVentasInventario.ViewModels.VentaVM
+
+@{
+    ViewData["Title"] = "Registrar venta";
+
+    var clientes =
+        (IEnumerable<SistemaVentasInventario.Models.Cliente>)ViewBag.Clientes;
+
+    var productos =
+        (IEnumerable<SistemaVentasInventario.Models.Producto>)ViewBag.Productos;
+
+    const int umbralCantidadAlta = 100;
+}
+
+<style>
+    .alerta-cantidad-alta-form {
+        background-color: #fff8eb;
+        border: 1px solid #f3c677;
+        border-left: 5px solid #e87a24;
+        border-radius: 12px;
+        color: #5c3407;
+    }
+
+    .alerta-stock-insuficiente-form {
+        background-color: #fff1f2;
+        border: 1px solid #fda4af;
+        border-left: 5px solid #dc3545;
+        border-radius: 12px;
+        color: #7f1d1d;
+    }
+
+    .detalle-cantidad-alta {
+        background-color: #fff8eb;
+        border-radius: 10px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .detalle-stock-error {
+        background-color: #fff1f2;
+        border-radius: 10px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .cuadro-stock {
+        background-color: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-weight: 600;
+        text-align: center;
+    }
+</style>
+
+<h2>Registrar venta</h2>
+
+<div id="alertaStockInsuficiente" class="alert alerta-stock-insuficiente-form d-none p-3 mb-3" role="alert">
+    <div class="fw-bold mb-1">Error en la venta</div>
+    <ul id="listaStockInsuficiente" class="mb-0 small"></ul>
+</div>
+
+<div id="alertaCantidadAlta" class="alert alerta-cantidad-alta-form d-none p-3 mb-3" role="alert">
+    <div class="fw-bold mb-1">
+        Alerta de cantidad elevada (≥ @umbralCantidadAlta unidades)
+    </div>
+    <div class="small mb-2">
+        Estás registrando una cantidad alta. Verifica disponibilidad en almacén, empaque de protección para piezas frágiles y autorización antes de guardar.
+    </div>
+    <ul id="listaCantidadAlta" class="mb-0 small"></ul>
+</div>
+
+<form id="formRegistrarVenta" asp-action="Crear" method="post" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="form-group mb-3">
+        <label asp-for="ClienteId"></label>
+        <select asp-for="ClienteId" class="form-select">
+            <option value="0" data-valido="false">Seleccione un cliente</option>
+            @foreach (var cliente in clientes)
+            {
+                var nombres = (cliente.Nombres ?? "").Trim();
+                var apellidos = (cliente.Apellidos ?? "").Trim();
+                var soloLetrasOk = System.Text.RegularExpressions.Regex.IsMatch(nombres, @"^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+$") &&
+                                   System.Text.RegularExpressions.Regex.IsMatch(apellidos, @"^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+$");
+                var prohibido = nombres.Equals("arroz", StringComparison.OrdinalIgnoreCase) ||
+                                apellidos.Equals("arroz", StringComparison.OrdinalIgnoreCase);
+                var esValido = nombres.Length >= 2 && apellidos.Length >= 2 && soloLetrasOk && !prohibido;
+
+                var docTexto = !string.IsNullOrWhiteSpace(cliente.NumeroDocumento)
+                    ? (string.IsNullOrWhiteSpace(cliente.TipoDocumento)
+                        ? cliente.NumeroDocumento
+                        : $"{cliente.TipoDocumento}: {cliente.NumeroDocumento}")
+                    : "Sin documento";
+
+                <option value="@cliente.Id"
+                        data-valido="@(esValido ? "true" : "false")"
+                        data-nombres="@nombres"
+                        data-apellidos="@apellidos">
+                    @cliente.Apellidos, @cliente.Nombres - @docTexto
+                </option>
+            }
+        </select>
+        <span id="errorClienteVenta" asp-validation-for="ClienteId" class="text-danger small d-block"></span>
+    </div>
+
+    <div class="form-group mb-3">
+        <label asp-for="Observaciones"></label>
+        <textarea asp-for="Observaciones" class="form-control"></textarea>
+        <span asp-validation-for="Observaciones" class="text-danger"></span>
+    </div>
+
+    <h3>Productos de la venta</h3>
+
+    <div id="detalles">
+        @for (int i = 0; i < Model.Detalles.Count; i++)
+        {
+            <div class="detalle-venta row mb-3 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label">Producto</label>
+                    <select name="Detalles[@i].ProductoId" class="form-select select-producto">
+                        <option value="0" data-stock="0" data-nombre="">Seleccione un producto</option>
+                        @foreach (var producto in productos)
+                        {
+                            <option value="@producto.Id"
+                                    data-stock="@producto.StockActual"
+                                    data-nombre="@($"{producto.Codigo} - {producto.Nombre}")"
+                                    selected="@(Model.Detalles[i].ProductoId == producto.Id)">
+                                @producto.Codigo - @producto.Nombre - S/ @producto.PrecioVenta.ToString("N2")
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Stock disp.</label>
+                    <input type="text"
+                           class="form-control cuadro-stock input-stock-display"
+                           value="0"
+                           readonly
+                           tabindex="-1" />
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label">Cantidad</label>
+                    <input name="Detalles[@i].Cantidad"
+                           type="number"
+                           min="1"
+                           step="1"
+                           value="@Model.Detalles[i].Cantidad"
+                           class="form-control input-cantidad" />
+                    <div class="invalid-feedback d-block d-none mensaje-error-fila"></div>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label d-block">Acción</label>
+                    <button type="button"
+                            class="btn btn-danger quitar-detalle">
+                        Quitar
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <template id="plantilla-detalle">
+        <div class="detalle-venta row mb-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label">Producto</label>
+                <select name="Detalles[__indice__].ProductoId" class="form-select select-producto">
+                    <option value="0" data-stock="0" data-nombre="">Seleccione un producto</option>
+                    @foreach (var producto in productos)
+                    {
+                        <option value="@producto.Id"
+                                data-stock="@producto.StockActual"
+                                data-nombre="@($"{producto.Codigo} - {producto.Nombre}")">
+                            @producto.Codigo - @producto.Nombre - S/ @producto.PrecioVenta.ToString("N2")
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label">Stock disp.</label>
+                <input type="text"
+                       class="form-control cuadro-stock input-stock-display"
+                       value="0"
+                       readonly
+                       tabindex="-1" />
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label">Cantidad</label>
+                <input name="Detalles[__indice__].Cantidad"
+                       type="number"
+                       min="1"
+                       step="1"
+                       value="1"
+                       class="form-control input-cantidad" />
+                <div class="invalid-feedback d-block d-none mensaje-error-fila"></div>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label d-block">Acción</label>
+                <button type="button"
+                        class="btn btn-danger quitar-detalle">
+                    Quitar
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <button type="button" id="agregar-detalle" class="btn btn-secondary">
+        Agregar otro producto
+    </button>
+
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">Guardar venta</button>
+        <a asp-action="Index" class="btn btn-secondary">Volver</a>
+    </div>
+</form>
+
+<script>
+    (function () {
+        const UMBRAL_CANTIDAD_ALTA = @umbralCantidadAlta;
+        const form = document.getElementById("formRegistrarVenta");
+        const contenedor = document.getElementById("detalles");
+        const plantilla = document.getElementById("plantilla-detalle");
+
+        const clienteSelect = document.getElementById("ClienteId");
+        const errorClienteSpan = document.getElementById("errorClienteVenta");
+
+        const alertaAlta = document.getElementById("alertaCantidadAlta");
+        const listaAlta = document.getElementById("listaCantidadAlta");
+
+        const alertaStock = document.getElementById("alertaStockInsuficiente");
+        const listaStock = document.getElementById("listaStockInsuficiente");
+
+        const regexSoloLetras = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+$/;
+        const palabrasProhibidas = ["arroz"];
+
+        function validarCliente() {
+            if (!clienteSelect) return "";
+            const clienteId = parseInt(clienteSelect.value || "0", 10);
+            const opcion = clienteSelect.options[clienteSelect.selectedIndex];
+
+            let mensaje = "";
+            if (!clienteId || clienteId <= 0) {
+                mensaje = "Selecciona un cliente válido.";
+            } else {
+                const nombres = (opcion?.getAttribute("data-nombres") || "").trim();
+                const apellidos = (opcion?.getAttribute("data-apellidos") || "").trim();
+                const attrValido = opcion?.getAttribute("data-valido") === "true";
+
+                const nombresOk = nombres.length >= 2 && regexSoloLetras.test(nombres) && !palabrasProhibidas.includes(nombres.toLowerCase());
+                const apellidosOk = apellidos.length >= 2 && regexSoloLetras.test(apellidos) && !palabrasProhibidas.includes(apellidos.toLowerCase());
+
+                if (!attrValido || !nombresOk || !apellidosOk) {
+                    mensaje = "El cliente seleccionado no es válido: el nombre o apellido contiene caracteres no permitidos.";
+                }
+            }
+
+            clienteSelect.classList.toggle("is-invalid", Boolean(mensaje));
+            if (errorClienteSpan) {
+                errorClienteSpan.textContent = mensaje;
+            }
+            return mensaje;
+        }
+
+        function reordenarDetalles() {
+            const filas = contenedor.querySelectorAll(".detalle-venta");
+
+            for (let i = 0; i < filas.length; i++) {
+                const campos = filas[i].querySelectorAll("[name]");
+
+                for (let j = 0; j < campos.length; j++) {
+                    campos[j].name = campos[j].name.replace(
+                        /Detalles\[\d+\]/,
+                        "Detalles[" + i + "]"
+                    );
+                }
+            }
+        }
+
+        function evaluarCantidades() {
+            const filas = contenedor.querySelectorAll(".detalle-venta");
+            const avisosAlta = [];
+            const erroresBloqueo = [];
+
+            filas.forEach(function (fila) {
+                const selectProd = fila.querySelector(".select-producto");
+                const inputStock = fila.querySelector(".input-stock-display");
+                const inputCant = fila.querySelector(".input-cantidad");
+                const errorFila = fila.querySelector(".mensaje-error-fila");
+
+                const opcionSeleccionada = selectProd?.options[selectProd.selectedIndex];
+                const productoId = parseInt(selectProd?.value ?? "0", 10);
+                const nombreProducto = opcionSeleccionada?.getAttribute("data-nombre")?.trim() ||
+                    opcionSeleccionada?.text?.trim() ||
+                    "Producto seleccionado";
+                const stockDisponible = parseInt(opcionSeleccionada?.getAttribute("data-stock") ?? "0", 10);
+                const stockSeguro = isNaN(stockDisponible) ? 0 : stockDisponible;
+
+                const valorRaw = (inputCant?.value ?? "").trim();
+                const tieneDecimal = /[.,]/.test(valorRaw) || (valorRaw !== "" && !/^\d+$/.test(valorRaw));
+                const cantidad = /^\d+$/.test(valorRaw) ? parseInt(valorRaw, 10) : NaN;
+
+                if (inputStock) {
+                    inputStock.value = productoId > 0 ? stockSeguro : "0";
+                }
+
+                const excedeStock = !tieneDecimal && productoId > 0 && !isNaN(cantidad) && cantidad > stockSeguro;
+                const tieneError = tieneDecimal || excedeStock;
+
+                fila.classList.toggle("detalle-stock-error", tieneError);
+
+                if (inputCant) {
+                    inputCant.classList.toggle("is-invalid", tieneError);
+                }
+
+                if (errorFila) {
+                    if (tieneDecimal) {
+                        errorFila.textContent = "No se permiten decimales. Usa un entero.";
+                        errorFila.classList.remove("d-none");
+                    } else if (excedeStock) {
+                        errorFila.textContent = `Máximo disponible: ${stockSeguro}`;
+                        errorFila.classList.remove("d-none");
+                    } else {
+                        errorFila.textContent = "";
+                        errorFila.classList.add("d-none");
+                    }
+                }
+
+                if (tieneDecimal) {
+                    erroresBloqueo.push(`<strong>${nombreProducto}:</strong> no se permiten números decimales en cantidad ("${valorRaw}").`);
+                } else if (excedeStock) {
+                    erroresBloqueo.push(`<strong>${nombreProducto}:</strong> pediste ${cantidad} y solo hay ${stockSeguro} en stock.`);
+                }
+
+                const superaUmbral = !tieneDecimal && !isNaN(cantidad) && cantidad >= UMBRAL_CANTIDAD_ALTA;
+                fila.classList.toggle("detalle-cantidad-alta", !tieneError && superaUmbral);
+
+                if (superaUmbral) {
+                    avisosAlta.push(`<strong>${nombreProducto}:</strong> ${cantidad} unidades (umbral ≥ ${UMBRAL_CANTIDAD_ALTA}).`);
+                }
+            });
+
+            const errCliente = validarCliente();
+            if (errCliente) {
+                erroresBloqueo.unshift(errCliente);
+            }
+
+            if (erroresBloqueo.length > 0) {
+                listaStock.innerHTML = erroresBloqueo.map(item => `<li>${item}</li>`).join("");
+                alertaStock.classList.remove("d-none");
+            } else {
+                listaStock.innerHTML = "";
+                alertaStock.classList.add("d-none");
+            }
+
+            if (avisosAlta.length > 0) {
+                listaAlta.innerHTML = avisosAlta.map(item => `<li>${item}</li>`).join("");
+                alertaAlta.classList.remove("d-none");
+            } else {
+                listaAlta.innerHTML = "";
+                alertaAlta.classList.add("d-none");
+            }
+
+            return {
+                avisosAlta: avisosAlta,
+                erroresBloqueo: erroresBloqueo
+            };
+        }
+
+        clienteSelect?.addEventListener("change", function () {
+            evaluarCantidades();
+        });
+
+        document.getElementById("agregar-detalle").addEventListener("click", function () {
+            const indice = contenedor.querySelectorAll(".detalle-venta").length;
+            const html = plantilla.innerHTML.replace(/__indice__/g, indice);
+
+            contenedor.insertAdjacentHTML("beforeend", html);
+            evaluarCantidades();
+        });
+
+        contenedor.addEventListener("input", function (evento) {
+            if (evento.target.classList.contains("input-cantidad")) {
+                evaluarCantidades();
+            }
+        });
+
+        contenedor.addEventListener("change", function (evento) {
+            if (evento.target.classList.contains("select-producto") || evento.target.classList.contains("input-cantidad")) {
+                evaluarCantidades();
+            }
+        });
+
+        contenedor.addEventListener("click", function (evento) {
+            if (evento.target.classList.contains("quitar-detalle")) {
+                const filas = contenedor.querySelectorAll(".detalle-venta");
+
+                if (filas.length > 1) {
+                    evento.target.closest(".detalle-venta").remove();
+                    reordenarDetalles();
+                    evaluarCantidades();
+                }
+            }
+        });
+
+        form.addEventListener("submit", function (evento) {
+            reordenarDetalles();
+            const resultado = evaluarCantidades();
+
+            if (resultado.erroresBloqueo.length > 0) {
+                evento.preventDefault();
+                alertaStock.scrollIntoView({ behavior: "smooth", block: "center" });
+                return;
+            }
+
+            if (resultado.avisosAlta.length > 0) {
+                const confirmar = window.confirm(
+                    `Has ingresado una cantidad igual o mayor a ${UMBRAL_CANTIDAD_ALTA} unidades.\n\n¿Deseas continuar y guardar la venta de todas formas?`
+                );
+
+                if (!confirmar) {
+                    evento.preventDefault();
+                    alertaAlta.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+            }
+        });
+
+        evaluarCantidades();
+    })();
+</script>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,428 @@
+@model SistemaVentasInventario.Models.Comprobante
+
+@{
+    ViewData["Title"] = $"Documento interno {Model.Numero}";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Colores &amp; Creaciones</title>
+    <style>
+        :root {
+            --cycr-marino: #1E3D59;
+            --cycr-naranja: #E87A24;
+            --cycr-verde: #1B7A3D;
+            --cycr-mostaza: #F4B41A;
+            --cycr-borde: #E5E0D8;
+            --cycr-fondo-suave: #FAF7F2;
+            --cycr-texto: #22252A;
+            --cycr-muted: #5F6670;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 28px 16px;
+            background-color: #F2EFE9;
+            color: var(--cycr-texto);
+            font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.45;
+        }
+
+        .hoja-comprobante {
+            max-width: 820px;
+            margin: 0 auto;
+            background: #FFFFFF;
+            border-radius: 10px;
+            padding: 32px 36px;
+            box-shadow: 0 8px 24px rgba(30, 61, 89, 0.08);
+            border-top: 5px solid var(--cycr-naranja);
+        }
+
+        .encabezado {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 18px;
+            border-bottom: 2px solid var(--cycr-naranja);
+        }
+
+        .marca-grupo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-marca {
+            width: 74px;
+            height: 74px;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 1px solid var(--cycr-borde);
+            padding: 4px;
+            background: #FFFFFF;
+        }
+
+        .marca-titulo {
+            margin: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            color: var(--cycr-marino);
+        }
+
+        .marca-subtitulo {
+            margin: 3px 0 4px 0;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--cycr-naranja);
+        }
+
+        .marca-aviso-pequeno {
+            margin: 0;
+            font-size: 11.5px;
+            font-style: italic;
+            color: var(--cycr-muted);
+        }
+
+        .caja-documento {
+            min-width: 225px;
+            border: 1.5px solid var(--cycr-marino);
+            border-radius: 8px;
+            padding: 12px 14px;
+            background: var(--cycr-fondo-suave);
+            text-align: right;
+        }
+
+        .caja-documento .tipo {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--cycr-marino);
+        }
+
+        .caja-documento .numero {
+            margin-top: 3px;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--cycr-naranja);
+        }
+
+        .caja-documento .fecha {
+            margin-top: 4px;
+            font-size: 12px;
+            color: var(--cycr-muted);
+        }
+
+        .aviso-interno {
+            margin: 18px 0;
+            padding: 10px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--cycr-naranja);
+            background-color: #FFF8F2;
+            color: #7A3809;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .datos-grid {
+            display: flex;
+            justify-content: space-between;
+            gap: 24px;
+            padding: 14px 16px;
+            border-radius: 8px;
+            background-color: var(--cycr-fondo-suave);
+            border: 1px solid var(--cycr-borde);
+            margin-bottom: 20px;
+        }
+
+        .datos-grid .etiqueta {
+            font-weight: 700;
+            color: var(--cycr-marino);
+        }
+
+        .datos-grid p {
+            margin: 3px 0;
+        }
+
+        table.tabla-items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 22px;
+        }
+
+        table.tabla-items thead th {
+            background-color: var(--cycr-marino);
+            color: #FFFFFF;
+            font-weight: 600;
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        table.tabla-items thead th.num,
+        table.tabla-items tbody td.num {
+            text-align: right;
+        }
+
+        table.tabla-items tbody td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--cycr-borde);
+        }
+
+        .pie-totales {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 24px;
+        }
+
+        .observaciones {
+            flex: 1;
+            font-size: 13px;
+            color: var(--cycr-muted);
+        }
+
+        .observaciones strong {
+            color: var(--cycr-marino);
+        }
+
+        table.tabla-totales {
+            width: 270px;
+            border-collapse: collapse;
+        }
+
+        table.tabla-totales td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--cycr-borde);
+        }
+
+        table.tabla-totales td.etiqueta-total {
+            font-weight: 600;
+            color: var(--cycr-marino);
+        }
+
+        table.tabla-totales td.valor-total {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        table.tabla-totales tr.fila-final td:first-child {
+            background-color: var(--cycr-mostaza);
+            color: var(--cycr-marino);
+            font-weight: 700;
+            font-size: 15px;
+            border-bottom: none;
+        }
+
+        table.tabla-totales tr.fila-final td:last-child {
+            background-color: var(--cycr-verde);
+            color: #FFFFFF;
+            font-weight: 700;
+            font-size: 15px;
+            text-align: right;
+            border-bottom: none;
+        }
+
+        .barra-acciones {
+            margin-top: 26px;
+            padding-top: 18px;
+            border-top: 1px solid var(--cycr-borde);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13.5px;
+            font-weight: 600;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-imprimir {
+            background-color: var(--cycr-marino);
+            color: #FFFFFF;
+        }
+
+        .btn-pdf {
+            background-color: var(--cycr-naranja);
+            color: #FFFFFF;
+        }
+
+        .btn-volver {
+            background-color: #6C757D;
+            color: #FFFFFF;
+        }
+
+        .pie-documento {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 11.5px;
+            color: var(--cycr-muted);
+        }
+
+        @@media print {
+            body {
+                background: #FFFFFF;
+                padding: 0;
+            }
+
+            .hoja-comprobante {
+                box-shadow: none;
+                border-radius: 0;
+                padding: 12px 16px;
+                max-width: 100%;
+            }
+
+            .barra-acciones {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="hoja-comprobante">
+        <header class="encabezado">
+            <div class="marca-grupo">
+                <img src="~/images/CyCr_logo.png"
+                     alt="Logo Cerámica Utilitaria"
+                     class="logo-marca"
+                     onerror="this.style.display='none';" />
+                <div>
+                    <h1 class="marca-titulo">Colores &amp; Creaciones</h1>
+                    <p class="marca-subtitulo">Cerámica Utilitaria — Ventas e Inventario</p>
+                    <p class="marca-aviso-pequeno">Documento interno de control · No válido como comprobante SUNAT</p>
+                </div>
+            </div>
+
+            <div class="caja-documento">
+                <div class="tipo">@Model.Tipo</div>
+                <div class="numero">N.º: @Model.Numero</div>
+                <div class="fecha">@Model.FechaEmision.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+        </header>
+
+        <div class="aviso-interno">
+            Documento interno · No emitido ni validado por SUNAT
+        </div>
+
+        @{
+            var clienteComprobante = Model.Venta?.Cliente;
+            string documentoComprobante = clienteComprobante != null && !string.IsNullOrWhiteSpace(clienteComprobante.NumeroDocumento)
+                ? (string.IsNullOrWhiteSpace(clienteComprobante.TipoDocumento)
+                    ? clienteComprobante.NumeroDocumento
+                    : $"{clienteComprobante.TipoDocumento}: {clienteComprobante.NumeroDocumento}")
+                : string.Empty;
+        }
+
+        <section class="datos-grid">
+            <div>
+                <p><span class="etiqueta">Cliente:</span> @Model.Venta?.Cliente?.Apellidos, @Model.Venta?.Cliente?.Nombres</p>
+                @if (!string.IsNullOrWhiteSpace(documentoComprobante))
+                {
+                    <p><span class="etiqueta">Documento:</span> @documentoComprobante</p>
+                }
+                <p><span class="etiqueta">Venta:</span> @Model.Venta?.NumeroVenta</p>
+            </div>
+            <div style="text-align: right;">
+                <p><span class="etiqueta">Venta ID:</span> #@Model.VentaId</p>
+                @if (Model.Venta?.Usuario != null)
+                {
+                    <p><span class="etiqueta">Atendido por:</span> @Model.Venta.Usuario.Nombres @Model.Venta.Usuario.Apellidos</p>
+                }
+            </div>
+        </section>
+
+        <table class="tabla-items">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th class="num">Cantidad</th>
+                    <th class="num">Precio</th>
+                    <th class="num">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Venta?.Detalles != null && Model.Venta.Detalles.Any())
+                {
+                    foreach (var item in Model.Venta.Detalles)
+                    {
+                        var subtotalLinea = item.Subtotal != 0 ? item.Subtotal : item.Cantidad * item.PrecioUnitario;
+                        <tr>
+                            <td>@(item.Producto?.Nombre ?? $"Producto #{item.ProductoId}")</td>
+                            <td class="num">@item.Cantidad</td>
+                            <td class="num">S/ @item.PrecioUnitario.ToString("N2")</td>
+                            <td class="num">S/ @subtotalLinea.ToString("N2")</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="4" style="text-align: center; font-style: italic; color: #5F6670;">
+                            Sin detalle de ítems registrado.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="pie-totales">
+            <div class="observaciones">
+                @if (!string.IsNullOrWhiteSpace(Model.Observaciones))
+                {
+                    <div><strong>Observaciones:</strong></div>
+                    <p>@Model.Observaciones</p>
+                }
+            </div>
+
+            <table class="tabla-totales">
+                <tr>
+                    <td class="etiqueta-total">Subtotal:</td>
+                    <td class="valor-total">S/ @Model.Subtotal.ToString("N2")</td>
+                </tr>
+                <tr>
+                    <td class="etiqueta-total">Descuento:</td>
+                    <td class="valor-total">S/ @Model.Descuento.ToString("N2")</td>
+                </tr>
+                <tr class="fila-final">
+                    <td>TOTAL:</td>
+                    <td>S/ @Model.Total.ToString("N2")</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="barra-acciones">
+            <button type="button" class="btn btn-imprimir" onclick="window.print();">Imprimir</button>
+            <a asp-action="DescargarPdf" asp-route-id="@Model.Id" class="btn btn-pdf">Descargar PDF</a>
+            <a asp-action="Index" class="btn btn-volver">Volver</a>
+        </div>
+
+        <footer class="pie-documento">
+            Cerámica Utilitaria · Emitido el @DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+        </footer>
+    </div>
+</body>
+</html>

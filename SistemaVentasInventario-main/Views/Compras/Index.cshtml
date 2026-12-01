@@ -1,0 +1,58 @@
+﻿@model IEnumerable<SistemaVentasInventario.Controllers.ComprasController.CompraRegistroItem>
+
+@{
+    ViewData["Title"] = "Compras";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-0">Compras</h2>
+        <small class="text-muted">Registro y control de compras a proveedores</small>
+    </div>
+    <a asp-controller="Compras" asp-action="Crear" class="btn btn-primary">
+        + Nueva compra
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (Model != null && Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Proveedor</th>
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                            <th>Costo unitario</th>
+                            <th>Total</th>
+                            <th>Comprobante / Nota</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>@item.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>@item.Proveedor</td>
+                                <td><strong>@item.NombreProducto</strong> <small class="text-muted">(@item.CodigoProducto)</small></td>
+                                <td><span class="badge bg-success">+@item.Cantidad</span></td>
+                                <td>@item.CostoUnitario.ToString("N2")</td>
+                                <td><strong>@item.Total.ToString("N2")</strong></td>
+                                <td>@(string.IsNullOrWhiteSpace(item.Observacion) ? "-" : item.Observacion)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info mb-0">
+                Aún no hay compras registradas en esta sesión. Haz clic en <strong>+ Nueva compra</strong> para ingresar mercadería y actualizar el stock.
+            </div>
+        }
+    </div>
+</div>

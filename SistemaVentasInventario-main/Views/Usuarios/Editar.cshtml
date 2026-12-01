@@ -1,0 +1,550 @@
+@using System.Security.Claims
+@model SistemaVentasInventario.ViewModels.UsuarioEditarVM
+
+@{
+    ViewData["Title"] = "Editar usuario";
+    var roles = ViewBag.Roles as IEnumerable<SistemaVentasInventario.Models.Rol>
+                ?? Enumerable.Empty<SistemaVentasInventario.Models.Rol>();
+
+    var idActualTexto = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    bool esMiPropiaCuenta = int.TryParse(idActualTexto, out var idActual) && idActual == Model.Id;
+}
+
+<div class="cycr-panel">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+        <div>
+            <h2 class="cycr-titulo h3 mb-0">Editar usuario</h2>
+            <div class="cycr-subtitulo">Actualiza los datos, el rol, el estado o la contraseña de la cuenta</div>
+        </div>
+
+        <a asp-controller="Usuarios"
+           asp-action="Index"
+           class="btn btn-cycr-marino btn-sm px-3">
+            Volver al listado
+        </a>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success">@TempData["Mensaje"]</div>
+    }
+
+    <form id="formEditarUsuario" asp-controller="Usuarios" asp-action="Editar" asp-route-id="@Model.Id" method="post" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+
+        <div asp-validation-summary="All" class="alert alert-danger @(ViewData.ModelState.IsValid ? "d-none" : "")"></div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Nombres" class="form-label fw-semibold" style="color: var(--cycr-marino);"></label>
+                <input asp-for="Nombres"
+                       class="form-control dos-palabras-letras"
+                       maxlength="60"
+                       inputmode="text"
+                       autocomplete="off"
+                       pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+( [A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+)?"
+                       title="Hasta 2 nombres, solo letras y un espacio entre ellos (sin números ni símbolos)." />
+                <div class="form-text small">Obligatorio. Hasta 2 nombres (solo letras, sin espacios dobles ni símbolos).</div>
+                <span id="errorNombres" asp-validation-for="Nombres" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Apellidos" class="form-label fw-semibold" style="color: var(--cycr-marino);"></label>
+                <input asp-for="Apellidos"
+                       class="form-control dos-palabras-letras"
+                       maxlength="60"
+                       inputmode="text"
+                       autocomplete="off"
+                       pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+( [A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+)?"
+                       title="Hasta 2 apellidos, solo letras y un espacio entre ellos (sin números ni símbolos)." />
+                <div class="form-text small">Obligatorio. Hasta 2 apellidos (solo letras, sin espacios dobles ni símbolos).</div>
+                <span id="errorApellidos" asp-validation-for="Apellidos" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="TipoDocumento" class="form-label fw-semibold" style="color: var(--cycr-marino);">Tipo de documento</label>
+                <select asp-for="TipoDocumento" class="form-select">
+                    <option value="DNI">DNI</option>
+                    <option value="RUC">RUC</option>
+                    <option value="CE">Carné de extranjería</option>
+                    <option value="PAS">Pasaporte</option>
+                </select>
+                <span id="errorTipoDocumentoEditar" asp-validation-for="TipoDocumento" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="NumeroDocumento" class="form-label fw-semibold" style="color: var(--cycr-marino);">Número de documento (DNI)</label>
+                <input asp-for="NumeroDocumento"
+                       class="form-control"
+                       maxlength="20"
+                       autocomplete="off"
+                       placeholder="Ej. 12345678" />
+                <div id="ayudaNumeroDocumentoEditar" class="form-text small">Obligatorio. DNI: 8 dígitos · RUC: 11 dígitos · CE/PAS: 6 a 20 caracteres alfanuméricos.</div>
+                <span id="errorNumeroDocumentoEditar" asp-validation-for="NumeroDocumento" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="NombreUsuario" class="form-label fw-semibold" style="color: var(--cycr-marino);"></label>
+                <input asp-for="NombreUsuario"
+                       class="form-control"
+                       minlength="3"
+                       maxlength="20"
+                       inputmode="text"
+                       autocomplete="off" />
+                <div class="form-text small">Obligatorio. Entre 3 y 20 caracteres (letras y números, sin espacios, puntos ni guiones).</div>
+                <span id="errorNombreUsuario" asp-validation-for="NombreUsuario" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Correo" class="form-label fw-semibold" style="color: var(--cycr-marino);"></label>
+                <input asp-for="Correo"
+                       type="email"
+                       class="form-control"
+                       autocomplete="off"
+                       placeholder="correo@ejemplo.com" />
+                <div class="form-text small">Obligatorio. Sin espacios, ceros, guiones ni puntos extra (ej. correo@dominio.com).</div>
+                <span id="errorCorreo" asp-validation-for="Correo" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="RolId" class="form-label fw-semibold" style="color: var(--cycr-marino);">Rol</label>
+                <select asp-for="RolId"
+                        class="form-select"
+                        data-val="true"
+                        data-val-required="Selecciona un rol.">
+                    <option value="">-- Selecciona un rol --</option>
+                    @foreach (var rol in roles)
+                    {
+                        <option value="@rol.Id">@rol.Nombre</option>
+                    }
+                </select>
+                <div class="form-text small">
+                    @if (esMiPropiaCuenta)
+                    {
+                        <span>En tu propia cuenta activa no puedes quitarte el rol de Administrador ni desactivarla.</span>
+                    }
+                    else
+                    {
+                        <span>Puedes cambiar libremente entre Administrador, Vendedor u otro rol disponible.</span>
+                    }
+                </div>
+                <span id="errorRolEditar" asp-validation-for="RolId" class="text-danger small d-block"></span>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="NuevaPassword" class="form-label fw-semibold" style="color: var(--cycr-marino);">Nueva contraseña (opcional)</label>
+                <input asp-for="NuevaPassword" type="password" class="form-control" autocomplete="new-password" placeholder="Déjalo vacío para mantener la actual" />
+                <span asp-validation-for="NuevaPassword" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12">
+                <div class="form-check mt-1">
+                    <input asp-for="Activo" class="form-check-input" />
+                    <label asp-for="Activo" class="form-check-label fw-semibold" style="color: var(--cycr-marino);">
+                        Cuenta activa
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+            <button type="submit" class="btn btn-cycr-primario px-4">
+                Guardar cambios
+            </button>
+
+            <a asp-controller="Usuarios"
+               asp-action="Index"
+               class="btn btn-cycr-marino px-3">
+                Cancelar
+            </a>
+        </div>
+    </form>
+
+    @if (!esMiPropiaCuenta)
+    {
+        <form asp-controller="Usuarios"
+              asp-action="Eliminar"
+              asp-route-id="@Model.Id"
+              method="post"
+              class="mt-3 pt-3 border-top"
+              onsubmit="return confirm('¿Seguro que deseas eliminar esta cuenta de usuario? Esta acción no se puede deshacer.');">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-danger px-4">
+                Eliminar cuenta
+            </button>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        if (window.jQuery && $.validator) {
+            $.extend($.validator.messages, {
+                required: "Este campo es obligatorio."
+            });
+            if ($.validator.unobtrusive && $.validator.unobtrusive.adapters) {
+                $.validator.unobtrusive.adapters.addSingleVal("required", function (options) {
+                    if (!options.message || /field is required/i.test(options.message)) {
+                        options.message = options.element && options.element.id === "RolId"
+                            ? "Selecciona un rol."
+                            : "Este campo es obligatorio.";
+                    }
+                });
+            }
+        }
+
+        (function () {
+            const regexLetra = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]$/;
+            const regexDosPalabrasLetras = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+(?: [A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+)?$/;
+            const regexMismaLetraRepetida = /(.)\1{2,}/i;
+            const regexConsonantesSeguidas = /[^AEIOUÁÉÍÓÚÜaeiouáéíóúü]{5,}/;
+
+            const regexCaracterUsuario = /^[A-Za-zÑñ0-9]$/;
+            const regexUsuarioAlfanumerico = /^[A-Za-zÑñ0-9]{3,20}$/;
+            const regexTieneLetra = /[A-Za-zÑñ]/;
+            const regexSoloUnCaracterRepetido = /^(.)\1+$/;
+
+            const regexCorreoEstricto = /^[A-Za-z0-9]+@@[A-Za-z0-9]+\.[A-Za-z]{2,8}$/;
+            const regexSoloCeros = /^0+$/;
+            const regexTieneLetraAscii = /[A-Za-z]/;
+            const prohibidas = ["arroz"];
+
+            const form = document.getElementById("formEditarUsuario");
+            const nombresInput = document.getElementById("Nombres");
+            const apellidosInput = document.getElementById("Apellidos");
+            const tipoDocSelect = document.getElementById("TipoDocumento");
+            const numDocInput = document.getElementById("NumeroDocumento");
+            const usuarioInput = document.getElementById("NombreUsuario");
+            const correoInput = document.getElementById("Correo");
+            const rolSelect = document.getElementById("RolId");
+
+            const errorNombres = document.getElementById("errorNombres");
+            const errorApellidos = document.getElementById("errorApellidos");
+            const errorTipoDoc = document.getElementById("errorTipoDocumentoEditar");
+            const errorNumDoc = document.getElementById("errorNumeroDocumentoEditar");
+            const errorNombreUsuario = document.getElementById("errorNombreUsuario");
+            const errorCorreo = document.getElementById("errorCorreo");
+            const errorRol = document.getElementById("errorRolEditar");
+
+            function setMensajeSpan(input, span, msg) {
+                if (input && input.name && form) {
+                    const valMsg = form.querySelector('[data-valmsg-for="' + input.name + '"]');
+                    if (valMsg) {
+                        valMsg.textContent = msg;
+                        valMsg.classList.toggle("field-validation-error", Boolean(msg));
+                        valMsg.classList.toggle("field-validation-valid", !msg);
+                    }
+                }
+                if (span && span.textContent !== msg) {
+                    span.textContent = msg;
+                }
+            }
+
+            function sanitizarDosPalabras(valor) {
+                let texto = (valor || "").replace(/[^A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]/g, "");
+                texto = texto.replace(/^\s+/, "").replace(/\s{2,}/g, " ");
+                const partes = texto.split(" ");
+                if (partes.length > 2) {
+                    texto = partes[0] + " " + partes[1];
+                }
+                return texto.slice(0, 60);
+            }
+
+            function validarDosNombresOApellidos(input, span, etiqueta) {
+                if (!input) return "";
+
+                const original = input.value || "";
+                const limpio = sanitizarDosPalabras(original).trim();
+
+                let msg = "";
+                if (!limpio) {
+                    msg = `El campo ${etiqueta} es obligatorio y debe estar lleno.`;
+                } else if (original.startsWith(" ") || original.endsWith(" ") || /\s{2,}/.test(original) || !regexDosPalabrasLetras.test(limpio)) {
+                    msg = `${etiqueta} inválido: solo letras, hasta 2 palabras separadas por un solo espacio (sin símbolos ni espacios extra).`;
+                } else {
+                    const palabras = limpio.split(" ");
+                    for (const p of palabras) {
+                        if (p.length < 2 || prohibidas.includes(p.toLowerCase())) {
+                            msg = `${etiqueta} inválido: cada nombre o apellido debe tener al menos 2 letras válidas.`;
+                            break;
+                        }
+                        if (regexMismaLetraRepetida.test(p) || regexConsonantesSeguidas.test(p)) {
+                            msg = `${etiqueta} inválido: "${p}" no parece un nombre o apellido real.`;
+                            break;
+                        }
+                    }
+                }
+
+                input.classList.toggle("is-invalid", Boolean(msg));
+                setMensajeSpan(input, span, msg);
+                return msg;
+            }
+
+            function validarTipoDocumento() {
+                if (!tipoDocSelect) return "";
+                const valor = (tipoDocSelect.value || "").trim().toUpperCase();
+                const permitidos = ["DNI", "RUC", "CE", "PAS"];
+                const msg = !permitidos.includes(valor) ? "Selecciona un tipo de documento válido." : "";
+                tipoDocSelect.classList.toggle("is-invalid", Boolean(msg));
+                setMensajeSpan(tipoDocSelect, errorTipoDoc, msg);
+                return msg;
+            }
+
+            function validarNumeroDocumento() {
+                if (!numDocInput) return "";
+                const tipo = ((tipoDocSelect?.value) || "DNI").trim().toUpperCase();
+
+                let limpio = (numDocInput.value || "").replace(/\s+/g, "").toUpperCase();
+                if (tipo === "DNI" || tipo === "RUC") {
+                    limpio = limpio.replace(/\D/g, "").slice(0, tipo === "DNI" ? 8 : 11);
+                } else {
+                    limpio = limpio.replace(/[^A-Za-z0-9]/g, "").slice(0, 20);
+                }
+
+                if (numDocInput.value !== limpio) {
+                    numDocInput.value = limpio;
+                }
+
+                let msg = "";
+                if (!limpio) {
+                    msg = "Ingresa el número de documento.";
+                } else if (tipo === "DNI" && !/^\d{8}$/.test(limpio)) {
+                    msg = "El DNI debe tener exactamente 8 dígitos.";
+                } else if (tipo === "RUC" && !/^(10|15|17|20)\d{9}$/.test(limpio)) {
+                    msg = "El RUC debe tener 11 dígitos y empezar con 10, 15, 17 o 20.";
+                } else if ((tipo === "CE" || tipo === "PAS") && !/^[A-Za-z0-9]{6,20}$/.test(limpio)) {
+                    msg = "El número de documento debe tener entre 6 y 20 caracteres alfanuméricos.";
+                } else if (regexSoloCeros.test(limpio) || regexSoloUnCaracterRepetido.test(limpio)) {
+                    msg = "Ingresa un número de documento válido.";
+                }
+
+                numDocInput.classList.toggle("is-invalid", Boolean(msg));
+                setMensajeSpan(numDocInput, errorNumDoc, msg);
+                return msg;
+            }
+
+            function validarNombreUsuario() {
+                if (!usuarioInput) return "";
+
+                const limpio = (usuarioInput.value || "")
+                    .replace(/[^A-Za-zÑñ0-9]/g, "")
+                    .slice(0, 20);
+
+                if (usuarioInput.value !== limpio) {
+                    usuarioInput.value = limpio;
+                }
+
+                let msg = "";
+                if (!limpio) {
+                    msg = "El nombre de usuario es obligatorio y debe estar lleno.";
+                } else if (limpio.length < 3 || limpio.length > 20) {
+                    msg = "El nombre de usuario debe tener entre 3 y 20 caracteres.";
+                } else if (!regexUsuarioAlfanumerico.test(limpio)) {
+                    msg = "El nombre de usuario solo permite letras y números (sin espacios, puntos ni guiones).";
+                } else if (!regexTieneLetra.test(limpio)) {
+                    msg = "El nombre de usuario debe incluir al menos una letra (no solo números).";
+                } else if (regexSoloUnCaracterRepetido.test(limpio)) {
+                    msg = "Ingresa un nombre de usuario variado, no un solo carácter repetido.";
+                }
+
+                usuarioInput.classList.toggle("is-invalid", Boolean(msg));
+                setMensajeSpan(usuarioInput, errorNombreUsuario, msg);
+                return msg;
+            }
+
+            function validarCorreo() {
+                if (!correoInput) return "";
+
+                const raw = correoInput.value || "";
+                let limpio = raw.replace(/[\s_-]/g, "");
+
+                const partesPunto = limpio.split(".");
+                if (partesPunto.length > 2) {
+                    const extension = partesPunto.pop();
+                    limpio = partesPunto.join("") + "." + extension;
+                }
+
+                if (correoInput.value !== limpio) {
+                    correoInput.value = limpio;
+                }
+
+                const valor = limpio.trim();
+                let msg = "";
+
+                if (!valor) {
+                    msg = "El correo es obligatorio y debe estar lleno.";
+                } else if (/\s/.test(raw) || /[-_]/.test(raw)) {
+                    msg = "El correo no permite espacios ni guiones.";
+                } else if ((valor.split(".").length - 1) > 1) {
+                    msg = "El correo no permite puntos adicionales (solo el del dominio, ej. correo@dominio.com).";
+                } else if (!regexCorreoEstricto.test(valor)) {
+                    msg = "Ingresa un correo válido sin espacios, guiones ni puntos extra (ej. correo@dominio.com).";
+                } else {
+                    const [usuarioCorreo, dominioCompleto] = valor.split("@@");
+                    const [dominioNombre] = (dominioCompleto || "").split(".");
+
+                    if (
+                        regexSoloCeros.test(usuarioCorreo) ||
+                        regexSoloCeros.test(dominioNombre) ||
+                        regexSoloUnCaracterRepetido.test(usuarioCorreo) ||
+                        regexSoloUnCaracterRepetido.test(dominioNombre) ||
+                        !regexTieneLetraAscii.test(usuarioCorreo) ||
+                        !regexTieneLetraAscii.test(dominioNombre)
+                    ) {
+                        msg = "Correo inválido: no se permiten ceros ni repeticiones como 00000@000.000.";
+                    }
+                }
+
+                correoInput.classList.toggle("is-invalid", Boolean(msg));
+                setMensajeSpan(correoInput, errorCorreo, msg);
+                return msg;
+            }
+
+            function validarRol() {
+                if (!rolSelect) return "";
+                const msg = !(rolSelect.value || "").trim() ? "Selecciona un rol." : "";
+                rolSelect.classList.toggle("is-invalid", Boolean(msg));
+                setMensajeSpan(rolSelect, errorRol, msg);
+                return msg;
+            }
+
+            [
+                { input: nombresInput, span: errorNombres, label: "Nombres" },
+                { input: apellidosInput, span: errorApellidos, label: "Apellidos" }
+            ].forEach(item => {
+                if (!item.input) return;
+
+                item.input.addEventListener("keydown", function (e) {
+                    if (e.ctrlKey || e.metaKey || e.altKey) return;
+                    if (e.key === " " || e.code === "Space") {
+                        const actual = this.value || "";
+                        const pos = this.selectionStart ?? actual.length;
+                        const antes = actual.slice(0, pos);
+                        if (!antes.trim() || antes.endsWith(" ") || actual.includes(" ")) {
+                            e.preventDefault();
+                        }
+                        return;
+                    }
+                    if (e.key.length === 1 && !regexLetra.test(e.key)) {
+                        e.preventDefault();
+                    }
+                });
+
+                item.input.addEventListener("input", function () {
+                    const sanitizado = sanitizarDosPalabras(this.value);
+                    if (this.value !== sanitizado) {
+                        this.value = sanitizado;
+                    }
+                    validarDosNombresOApellidos(item.input, item.span, item.label);
+                });
+
+                item.input.addEventListener("blur", function () {
+                    validarDosNombresOApellidos(item.input, item.span, item.label);
+                });
+            });
+
+            tipoDocSelect?.addEventListener("change", function () {
+                validarTipoDocumento();
+                validarNumeroDocumento();
+            });
+
+            if (numDocInput) {
+                numDocInput.addEventListener("keydown", function (e) {
+                    if (e.ctrlKey || e.metaKey || e.altKey) return;
+                    const tipo = ((tipoDocSelect?.value) || "DNI").trim().toUpperCase();
+                    if (e.key.length === 1) {
+                        if ((tipo === "DNI" || tipo === "RUC") && !/\d/.test(e.key)) {
+                            e.preventDefault();
+                        } else if (!/[A-Za-z0-9]/.test(e.key)) {
+                            e.preventDefault();
+                        }
+                    }
+                });
+                numDocInput.addEventListener("input", validarNumeroDocumento);
+                numDocInput.addEventListener("blur", validarNumeroDocumento);
+            }
+
+            if (usuarioInput) {
+                usuarioInput.addEventListener("keydown", function (e) {
+                    if (e.ctrlKey || e.metaKey || e.altKey) return;
+                    if (e.key.length === 1 && !regexCaracterUsuario.test(e.key)) {
+                        e.preventDefault();
+                        usuarioInput.classList.add("is-invalid");
+                        setMensajeSpan(
+                            usuarioInput,
+                            errorNombreUsuario,
+                            "Solo se permiten letras y números (sin espacios, puntos ni guiones)."
+                        );
+                    }
+                });
+
+                usuarioInput.addEventListener("input", validarNombreUsuario);
+                usuarioInput.addEventListener("blur", validarNombreUsuario);
+            }
+
+            if (correoInput) {
+                correoInput.addEventListener("keydown", function (e) {
+                    if (e.ctrlKey || e.metaKey || e.altKey) return;
+                    if (e.key === " " || e.code === "Space" || e.key === "-" || e.key === "_") {
+                        e.preventDefault();
+                        correoInput.classList.add("is-invalid");
+                        setMensajeSpan(correoInput, errorCorreo, "El correo no permite espacios ni guiones.");
+                        return;
+                    }
+                    if (e.key === "." && (this.value || "").includes(".")) {
+                        e.preventDefault();
+                        correoInput.classList.add("is-invalid");
+                        setMensajeSpan(correoInput, errorCorreo, "El correo no permite puntos adicionales.");
+                    }
+                });
+
+                correoInput.addEventListener("input", validarCorreo);
+                correoInput.addEventListener("blur", validarCorreo);
+            }
+
+            rolSelect?.addEventListener("change", validarRol);
+            rolSelect?.addEventListener("blur", validarRol);
+
+            function validarTodoAlCargar() {
+                validarDosNombresOApellidos(nombresInput, errorNombres, "Nombres");
+                validarDosNombresOApellidos(apellidosInput, errorApellidos, "Apellidos");
+                validarTipoDocumento();
+                validarNumeroDocumento();
+                validarNombreUsuario();
+                validarCorreo();
+                validarRol();
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", validarTodoAlCargar);
+            } else {
+                validarTodoAlCargar();
+            }
+
+            form?.addEventListener("submit", function (e) {
+                const errores = [
+                    validarDosNombresOApellidos(nombresInput, errorNombres, "Nombres"),
+                    validarDosNombresOApellidos(apellidosInput, errorApellidos, "Apellidos"),
+                    validarTipoDocumento(),
+                    validarNumeroDocumento(),
+                    validarNombreUsuario(),
+                    validarCorreo(),
+                    validarRol()
+                ].filter(Boolean);
+
+                if (errores.length > 0) {
+                    e.preventDefault();
+                    const primerInvalido = form.querySelector(".is-invalid");
+                    primerInvalido?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }
+            });
+        })();
+    </script>
+}

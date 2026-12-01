@@ -1,0 +1,406 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Colores &amp; Creaciones</title>
+
+    <link rel="stylesheet"
+          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet"
+          href="~/css/site.css"
+          asp-append-version="true" />
+    <link rel="stylesheet"
+          href="~/css/tema-ceramica.css"
+          asp-append-version="true" />
+    <link rel="stylesheet"
+          href="~/css/accesibilidad.css"
+          asp-append-version="true" />
+
+    <style>
+            :root {
+                --cycr-marino: #1e3d59;
+                --cycr-marino-oscuro: #152b3f;
+                --cycr-naranja: #e87a24;
+                --cycr-mostaza: #f4b41a;
+                --cycr-verde: #1b7a3d;
+                --cycr-fondo: #faf8f5;
+            }
+
+            body {
+                font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+                background-color: var(--cycr-fondo);
+                color: #22252a;
+            }
+
+            .app-wrapper {
+                min-height: 100vh;
+                display: flex;
+            }
+
+            .sidebar {
+                width: 265px;
+                min-width: 265px;
+                background: linear-gradient(180deg, var(--cycr-marino) 0%, var(--cycr-marino-oscuro) 100%);
+                color: #ffffff;
+                transition: margin-left 0.2s ease;
+                box-shadow: 2px 0 12px rgba(30, 61, 89, 0.14);
+            }
+
+                .sidebar.collapsed {
+                    margin-left: -265px;
+                }
+
+            .sidebar-brand-custom {
+                color: #ffffff !important;
+                background: rgba(232, 122, 36, 0.16);
+                border-left: 4px solid var(--cycr-naranja);
+                text-decoration: none;
+            }
+
+            .sidebar-logo-box {
+                background-color: #ffffff;
+                padding: 5px 7px;
+                border-radius: 10px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+                flex-shrink: 0;
+            }
+
+            .sidebar-logo-img {
+                height: 38px;
+                width: auto;
+                object-fit: contain;
+            }
+
+            .sidebar-brand-text {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+            }
+
+            .sidebar-brand-title {
+                font-family: Georgia, "Times New Roman", serif;
+                font-size: 1rem;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+                line-height: 1.15;
+                color: #ffffff;
+            }
+
+            .sidebar-brand-sub {
+                font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+                font-size: 0.68rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.07em;
+                color: var(--cycr-mostaza);
+                margin-top: 2px;
+            }
+
+            .sidebar-section {
+                font-size: 0.72rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                color: var(--cycr-mostaza);
+                padding: 1.05rem 1rem 0.35rem;
+                margin-top: 0.35rem;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                margin-bottom: 0.3rem;
+            }
+
+            .sidebar .nav-link {
+                color: rgba(255, 255, 255, 0.88);
+                font-size: 0.94rem;
+                padding: 0.55rem 0.95rem 0.55rem 1.35rem;
+                margin: 0.12rem 0.25rem;
+                border-radius: 0.45rem;
+                border-left: 3px solid transparent;
+                transition: all 0.15s ease;
+            }
+
+                .sidebar .nav-link:hover,
+                .sidebar .nav-link:focus {
+                    color: #ffffff;
+                    background-color: rgba(232, 122, 36, 0.18);
+                    border-left-color: var(--cycr-naranja);
+                    transform: translateX(2px);
+                }
+
+            .btn-salida-sidebar {
+                width: 100%;
+                text-align: left;
+                color: #fca5a5;
+                background-color: rgba(220, 53, 69, 0.14);
+                border: 1px solid rgba(220, 53, 69, 0.35);
+                border-radius: 0.45rem;
+                padding: 0.55rem 0.95rem;
+                font-size: 0.92rem;
+                font-weight: 500;
+                transition: all 0.15s ease;
+            }
+
+                .btn-salida-sidebar:hover,
+                .btn-salida-sidebar:focus {
+                    color: #ffffff;
+                    background-color: #dc3545;
+                    border-color: #dc3545;
+                }
+
+            .content-area {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                background-color: var(--cycr-fondo);
+                min-width: 0;
+            }
+
+            .topbar-custom {
+                background: #ffffff;
+                border-bottom: 3px solid var(--cycr-naranja);
+            }
+
+            .btn-menu-brand {
+                color: var(--cycr-marino);
+                border-color: var(--cycr-marino);
+                font-weight: 600;
+            }
+
+                .btn-menu-brand:hover,
+                .btn-menu-brand:focus {
+                    background-color: var(--cycr-naranja);
+                    border-color: var(--cycr-naranja);
+                    color: #ffffff;
+                }
+
+            .user-pill-brand {
+                background-color: rgba(27, 122, 61, 0.12) !important;
+                color: var(--cycr-verde) !important;
+                border-color: rgba(27, 122, 61, 0.32) !important;
+                font-weight: 600;
+            }
+    </style>
+</head>
+<body>
+    <svg id="cycr-acc-svg-defs" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
+        <defs>
+            <filter id="cycr-filtro-protanopia">
+                <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0" />
+            </filter>
+            <filter id="cycr-filtro-deuteranopia">
+                <feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0" />
+            </filter>
+            <filter id="cycr-filtro-tritanopia">
+                <feColorMatrix type="matrix" values="0.95 0.05 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0" />
+            </filter>
+        </defs>
+    </svg>
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="app-wrapper">
+            <aside id="sidebar" class="sidebar d-flex flex-column p-2">
+                <a class="navbar-brand sidebar-brand-custom d-flex align-items-center gap-2 px-2 py-2 rounded mb-1"
+                   asp-controller="Home"
+                   asp-action="Index">
+                    <span class="sidebar-logo-box">
+                        <img src="~/images/Logo_CyCr.jpeg"
+                             alt="Logo Colores y Creaciones"
+                             asp-append-version="true"
+                             class="sidebar-logo-img"
+                             onerror="this.parentElement.style.display='none';" />
+                    </span>
+                    <span class="sidebar-brand-text">
+                        <span class="sidebar-brand-title text-truncate">Colores &amp; Creaciones</span>
+                        <span class="sidebar-brand-sub text-truncate">Cerámica Utilitaria</span>
+                    </span>
+                </a>
+
+                <ul class="nav flex-column mt-1 mb-auto">
+                    <li class="sidebar-section">Principal</li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Home" asp-action="Index">Escritorio</a>
+                    </li>
+
+                    <li class="sidebar-section">Almacén</li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Almacen" asp-action="Index">Almacén</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Productos" asp-action="Index">Productos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Inventario" asp-action="Index">Inventario</a>
+                    </li>
+
+                    <li class="sidebar-section">Operaciones</li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Ventas" asp-action="Index">Ventas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Compras" asp-action="Index">Compras</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Pedidos" asp-action="Index">Pedidos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Clientes" asp-action="Index">Clientes</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Comprobantes" asp-action="Index">Comprobantes</a>
+                    </li>
+
+                    @if (User.IsInRole("Administrador"))
+                    {
+                        <li class="sidebar-section">Administración</li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Reportes" asp-action="Index">Reportes</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Usuarios" asp-action="Index">Usuarios</a>
+                        </li>
+                    }
+                </ul>
+
+                <div class="pt-3 mt-2 border-top border-secondary">
+                    <form asp-controller="Usuario" asp-action="Logout" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-salida-sidebar">
+                            ⎋ Salida
+                        </button>
+                    </form>
+                </div>
+            </aside>
+
+            <div class="content-area">
+                <header class="navbar navbar-light topbar-custom px-3">
+                    <button type="button"
+                            id="btnToggleSidebar"
+                            class="btn btn-menu-brand btn-sm">
+                        ☰ Menú
+                    </button>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="cycr-acc-topbar">
+                            <button type="button"
+                                    id="cycrAccTrigger"
+                                    class="cycr-acc-icon-btn"
+                                    aria-label="Accesibilidad universal (Alt + A)"
+                                    aria-controls="cycrAccDropdown"
+                                    aria-expanded="false"
+                                    title="Accesibilidad universal (Alt + A)">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <circle cx="12" cy="4.5" r="2" />
+                                    <path d="M5 8h14v2h-5v11h-2v-6h-2v6H8V10H5V8z" />
+                                </svg>
+                            </button>
+
+                            <div id="cycrAccDropdown"
+                                 class="cycr-acc-dropdown"
+                                 role="dialog"
+                                 aria-label="Opciones de accesibilidad WCAG">
+                                <div class="cycr-acc-dropdown-head">
+                                    <strong style="font-size: 0.9rem; color: #1e3d59;">Accesibilidad WCAG</strong>
+                                    <button type="button"
+                                            id="cycrAccClose"
+                                            class="cycr-acc-btn"
+                                            aria-label="Cerrar opciones de accesibilidad">
+                                        ✕
+                                    </button>
+                                </div>
+
+                                <div id="accEstadoLive" class="visually-hidden" aria-live="polite"></div>
+
+                                <div class="cycr-acc-grupo">
+                                    <h3>Tamaño de letra (hasta 200%)</h3>
+                                    <div class="d-flex align-items-center justify-content-between gap-2">
+                                        <button type="button" id="accTextoMenos" class="cycr-acc-btn flex-fill" aria-label="Reducir tamaño de letra">A−</button>
+                                        <span id="accValorTexto" class="fw-bold px-2">100%</span>
+                                        <button type="button" id="accTextoMas" class="cycr-acc-btn flex-fill" aria-label="Aumentar tamaño de letra">A+</button>
+                                    </div>
+                                </div>
+
+                                <div class="cycr-acc-grupo">
+                                    <h3>Miopía y baja visión</h3>
+                                    <button type="button" id="accBtnMiopia" class="cycr-acc-btn w-100" aria-pressed="false">
+                                        Modo Miopía (espaciado, nitidez y foco)
+                                    </button>
+                                </div>
+
+                                <div class="cycr-acc-grupo">
+                                    <h3>Niveles de contraste (WCAG AA/AAA)</h3>
+                                    <div class="cycr-acc-grid">
+                                        <button type="button" class="cycr-acc-btn" data-acc-contraste="normal" aria-pressed="true">Estándar</button>
+                                        <button type="button" class="cycr-acc-btn" data-acc-contraste="alto" aria-pressed="false">Alto Contraste</button>
+                                        <button type="button" class="cycr-acc-btn cycr-acc-span-2" data-acc-contraste="oscuro" aria-pressed="false">Modo Oscuro AAA</button>
+                                    </div>
+                                </div>
+
+                                <div class="cycr-acc-grupo">
+                                    <h3>Daltonismo</h3>
+                                    <div class="cycr-acc-grid">
+                                        <button type="button" class="cycr-acc-btn" data-acc-daltonismo="ninguno" aria-pressed="true">Sin filtro</button>
+                                        <button type="button" class="cycr-acc-btn" data-acc-daltonismo="protanopia" aria-pressed="false">Protanopía (Rojo)</button>
+                                        <button type="button" class="cycr-acc-btn" data-acc-daltonismo="deuteranopia" aria-pressed="false">Deuteranopía (Verde)</button>
+                                        <button type="button" class="cycr-acc-btn" data-acc-daltonismo="tritanopia" aria-pressed="false">Tritanopía (Azul)</button>
+                                        <button type="button" class="cycr-acc-btn cycr-acc-span-2" data-acc-daltonismo="acromatopsia" aria-pressed="false">Escala de grises</button>
+                                    </div>
+                                </div>
+
+                                <div class="cycr-acc-grupo">
+                                    <h3>Narración de voz (Español)</h3>
+                                    <div class="cycr-acc-grid mb-2">
+                                        <button type="button" id="accLeerPantalla" class="cycr-acc-btn">Leer pantalla</button>
+                                        <button type="button" id="accLeerSeleccion" class="cycr-acc-btn">Leer selección</button>
+                                        <button type="button" id="accPausarVoz" class="cycr-acc-btn">Pausar / Reanudar</button>
+                                        <button type="button" id="accDetenerVoz" class="cycr-acc-btn">Detener voz</button>
+                                    </div>
+                                    <button type="button" id="accBtnNarradorAuto" class="cycr-acc-btn w-100" aria-pressed="false">
+                                        Leer automáticamente al enfocar campos
+                                    </button>
+                                </div>
+
+                                <button type="button" id="accRestablecer" class="btn btn-outline-danger btn-sm w-100 fw-semibold">
+                                    Restablecer accesibilidad
+                                </button>
+                            </div>
+                        </div>
+
+                        <span class="badge user-pill-brand border px-3 py-2">@User.Identity.Name</span>
+                    </div>
+                </header>
+
+                <main class="container-fluid p-4 flex-grow-1">
+                    <partial name="_Alertas" />
+                    @RenderBody()
+                </main>
+
+                <footer class="bg-white border-top text-muted small py-2 px-4">
+                    Sistema de ventas e inventario · Colores &amp; Creaciones
+                </footer>
+            </div>
+        </div>
+    }
+    else
+    {
+        <main class="container py-4">
+            <partial name="_Alertas" />
+            @RenderBody()
+        </main>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/accesibilidad.js" asp-append-version="true"></script>
+    <script>
+            document.getElementById("btnToggleSidebar")?.addEventListener("click", function () {
+                document.getElementById("sidebar")?.classList.toggle("collapsed");
+            });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

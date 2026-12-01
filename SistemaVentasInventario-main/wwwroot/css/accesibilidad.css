@@ -1,0 +1,229 @@
+﻿/* Contenedor junto a "admin" en la barra superior */
+.cycr-acc-topbar {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Solo se ve el ícono de accesibilidad */
+.cycr-acc-icon-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #1e3d59;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+    .cycr-acc-icon-btn:hover,
+    .cycr-acc-icon-btn:focus-visible,
+    .cycr-acc-icon-btn[aria-expanded="true"] {
+        background-color: #1e3d59;
+        border-color: #1e3d59;
+        color: #ffffff;
+    }
+
+/* Desplegable oculto por defecto: solo aparece al hacer clic */
+.cycr-acc-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 350px;
+    max-width: calc(100vw - 24px);
+    max-height: 80vh;
+    overflow-y: auto;
+    z-index: 1090;
+    background-color: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-top: 3px solid #e87a24;
+    border-radius: 12px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.22);
+    padding: 12px;
+    font-size: 14px !important;
+    line-height: 1.35 !important;
+    letter-spacing: normal !important;
+}
+
+    .cycr-acc-dropdown.abierto {
+        display: block;
+    }
+
+.cycr-acc-dropdown-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.cycr-acc-grupo {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-bottom: 10px;
+    background-color: #f8fafc;
+}
+
+    .cycr-acc-grupo h3 {
+        font-size: 0.78rem !important;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #1e3d59;
+        margin: 0 0 7px 0;
+    }
+
+.cycr-acc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.cycr-acc-btn {
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #0f172a;
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 0.78rem !important;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+    .cycr-acc-btn:hover {
+        background-color: #eff6ff;
+        border-color: #1e3d59;
+    }
+
+    .cycr-acc-btn[aria-pressed="true"],
+    .cycr-acc-btn.activo {
+        background-color: #1e3d59;
+        color: #ffffff;
+        border-color: #1e3d59;
+    }
+
+.cycr-acc-span-2 {
+    grid-column: span 2;
+}
+
+/* =========================================================
+   APLICACIÓN GLOBAL EN TODA LA INTERFAZ (WCAG 2.1 / 2.2)
+   ========================================================= */
+
+html.acc-foco-reforzado *:focus-visible {
+    outline: 3px solid #f4b41a !important;
+    outline-offset: 2px !important;
+}
+
+html.acc-miopia body {
+    letter-spacing: 0.04em !important;
+    word-spacing: 0.12em !important;
+    line-height: 1.65 !important;
+    font-weight: 500 !important;
+}
+
+html.acc-miopia .form-control,
+html.acc-miopia .form-select {
+    border-width: 2px !important;
+    border-color: #1e3d59 !important;
+}
+
+html.acc-contraste-alto body,
+html.acc-contraste-alto .cycr-panel,
+html.acc-contraste-alto .card,
+html.acc-contraste-alto table,
+html.acc-contraste-alto th,
+html.acc-contraste-alto td {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border-color: #000000 !important;
+}
+
+html.acc-contraste-alto a {
+    color: #0000ee !important;
+    text-decoration: underline !important;
+    font-weight: 700 !important;
+}
+
+html.acc-contraste-alto .form-control,
+html.acc-contraste-alto .form-select {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+}
+
+html.acc-contraste-alto .btn-cycr-primario,
+html.acc-contraste-alto .btn-primary {
+    background-color: #000000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #000000 !important;
+}
+
+html.acc-contraste-oscuro body,
+html.acc-contraste-oscuro main,
+html.acc-contraste-oscuro .cycr-panel,
+html.acc-contraste-oscuro .card,
+html.acc-contraste-oscuro .modal-content,
+html.acc-contraste-oscuro table,
+html.acc-contraste-oscuro th,
+html.acc-contraste-oscuro td {
+    background-color: #0a0a0a !important;
+    color: #ffffff !important;
+    border-color: #f4b41a !important;
+}
+
+html.acc-contraste-oscuro a {
+    color: #7dd3fc !important;
+    text-decoration: underline !important;
+}
+
+html.acc-contraste-oscuro .form-control,
+html.acc-contraste-oscuro .form-select {
+    background-color: #171717 !important;
+    color: #ffffff !important;
+    border: 2px solid #f4b41a !important;
+}
+
+html.acc-contraste-oscuro .btn-cycr-primario,
+html.acc-contraste-oscuro .btn-primary {
+    background-color: #f4b41a !important;
+    color: #000000 !important;
+    border: 2px solid #ffffff !important;
+    font-weight: 700 !important;
+}
+
+html.acc-daltonismo-protanopia body > *:not(#cycr-acc-svg-defs) {
+    filter: url("#cycr-filtro-protanopia");
+}
+
+html.acc-daltonismo-deuteranopia body > *:not(#cycr-acc-svg-defs) {
+    filter: url("#cycr-filtro-deuteranopia");
+}
+
+html.acc-daltonismo-tritanopia body > *:not(#cycr-acc-svg-defs) {
+    filter: url("#cycr-filtro-tritanopia");
+}
+
+html.acc-daltonismo-acromatopsia body > *:not(#cycr-acc-svg-defs) {
+    filter: grayscale(100%) contrast(115%);
+}
+
+html[class*="acc-daltonismo-"] a:not(.btn) {
+    text-decoration: underline !important;
+}
+
+.cycr-leyendo-ahora {
+    outline: 3px dashed #e87a24 !important;
+    outline-offset: 2px !important;
+    background-color: rgba(244, 180, 26, 0.22) !important;
+}

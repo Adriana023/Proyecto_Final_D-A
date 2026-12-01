@@ -1,0 +1,65 @@
+@model SistemaVentasInventario.Models.Venta
+
+@{
+    ViewData["Title"] = "Crear documento interno";
+}
+
+<h2>Crear documento interno</h2>
+
+<div class="alert alert-warning">
+    Este documento es de uso interno. No está emitido ni validado por SUNAT.
+</div>
+
+<p>
+    <strong>Venta:</strong> @Model.NumeroVenta<br />
+    <strong>Cliente:</strong> @Model.Cliente.Apellidos, @Model.Cliente.Nombres<br />
+    <strong>Total:</strong> S/ @Model.Total.ToString("N2")
+</p>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Precio</th>
+            <th>Subtotal</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var detalle in Model.Detalles)
+        {
+            <tr>
+                <td>@detalle.Producto.Nombre</td>
+                <td>@detalle.Cantidad</td>
+                <td>S/ @detalle.PrecioUnitario.ToString("N2")</td>
+                <td>S/ @detalle.Subtotal.ToString("N2")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<form asp-action="Crear" asp-route-ventaId="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="form-group mb-3">
+        <label class="form-label">Tipo de documento</label>
+        <select name="tipo" class="form-select">
+            <option value="">Seleccione</option>
+            <option value="Boleta interna">Boleta interna</option>
+            <option value="Factura interna">Factura interna</option>
+        </select>
+    </div>
+
+    <div class="form-group mb-3">
+        <label class="form-label">Observaciones</label>
+        <textarea name="observaciones" class="form-control"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Generar documento</button>
+    <a asp-controller="Ventas"
+       asp-action="Detalle"
+       asp-route-id="@Model.Id"
+       class="btn btn-secondary">
+        Volver a la venta
+    </a>
+</form>
